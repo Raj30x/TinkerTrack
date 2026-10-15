@@ -41,34 +41,35 @@ build/Release
 node_modules/
 jspm_packages/
 
-# Snowpack dependency directory (https://snowpack.dev/)
-web_modules/
+# Production build outputs
+dist/
+dist-ssr/
+out/
+build/
 
-# TypeScript cache
+# Test coverage & generated test reports
+coverage/
+*.lcov
+.nyc_output/
+test-results/
+playwright-report/
+
+# Local temporary files & caches
+tmp/
+temp/
+*.tmp
+.cache/
+.parcel-cache/
+.eslintcache/
+.stylelintcache/
 *.tsbuildinfo
 
-# Optional npm cache directory
-.npm
-
-# Optional eslint cache
-.eslintcache
-
-# Optional stylelint cache
-.stylelintcache
-
-# Optional REPL history
-.node_repl_history
-
-# Output of 'npm pack'
-*.tgz
-
-# Yarn Integrity file
-.yarn-integrity
-
-# dotenv environment variable files
+# dotenv environment variable files (NEVER commit real env files)
 .env
+.env.local
 .env.*
 !.env.example
+*.local
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
