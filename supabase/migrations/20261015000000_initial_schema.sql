@@ -6,8 +6,7 @@
 --              and audit logging for institutional electronics lab operations.
 -- =====================================================================================
 
--- Enable UUID extension
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- PostgreSQL 13+ natively supports gen_random_uuid()
 
 -- =====================================================================================
 -- 1. ENUMS & DOMAINS
@@ -48,27 +47,53 @@ EXCEPTION
 END $$;
 
 -- =====================================================================================
--- 2. USER PROFILES TABLE
+-- 2. USER PROFILES TABLE (Canonical: public.profiles)
 -- =====================================================================================
 
-CREATE TABLE IF NOT EXISTS public.user_profiles (
+CREATE TABLE IF NOT EXISTS public.profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     email TEXT NOT NULL UNIQUE,
     full_name TEXT NOT NULL,
+    student_or_staff_id TEXT,
     role user_role NOT NULL DEFAULT 'student',
     department TEXT,
-    student_id TEXT,
     phone TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),
+
+    CONSTRAINT chk_profiles_role CHECK (role IN ('admin', 'lab_assistant', 'faculty', 'student'))
 );
+
+-- Backward-compatible view for existing queries expecting user_profiles
+-- Configured with security_invoker = true so it strictly enforces underlying table RLS and grants
+CREATE OR REPLACE VIEW public.user_profiles
+WITH (security_invoker = true)
+AS
+SELECT
+    id,
+    email,
+    full_name,
+    role,
+    department,
+    student_or_staff_id AS student_id,
+    phone,
+    created_at,
+    updated_at
+FROM public.profiles;
+
+-- Explicitly configure permissions: authenticated users have access; anon has none
+GRANT SELECT ON public.profiles TO authenticated;
+GRANT SELECT ON public.user_profiles TO authenticated;
+REVOKE ALL ON public.profiles FROM anon;
+REVOKE ALL ON public.user_profiles FROM anon;
+
 
 -- =====================================================================================
 -- 3. CATEGORIES & STORAGE LOCATIONS
 -- =====================================================================================
 
 CREATE TABLE IF NOT EXISTS public.categories (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL UNIQUE,
     slug TEXT NOT NULL UNIQUE,
     description TEXT,
@@ -77,7 +102,7 @@ CREATE TABLE IF NOT EXISTS public.categories (
 );
 
 CREATE TABLE IF NOT EXISTS public.storage_locations (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     lab_name TEXT NOT NULL,
     cabinet TEXT NOT NULL,
     shelf TEXT NOT NULL,
@@ -92,7 +117,7 @@ CREATE TABLE IF NOT EXISTS public.storage_locations (
 -- =====================================================================================
 
 CREATE TABLE IF NOT EXISTS public.components (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     sku TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL,
     description TEXT,
@@ -123,15 +148,15 @@ CREATE TABLE IF NOT EXISTS public.components (
 -- =====================================================================================
 
 CREATE TABLE IF NOT EXISTS public.borrow_requests (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     request_number TEXT NOT NULL UNIQUE,
-    student_id UUID NOT NULL REFERENCES public.user_profiles(id) ON DELETE RESTRICT,
+    student_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
     purpose TEXT NOT NULL,
     project_name TEXT,
     course_code TEXT,
     status borrow_status NOT NULL DEFAULT 'pending',
     requested_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),
-    approved_by UUID REFERENCES public.user_profiles(id) ON DELETE SET NULL,
+    approved_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
     approved_at TIMESTAMPTZ,
     expected_return_date TIMESTAMPTZ NOT NULL,
     actual_return_date TIMESTAMPTZ,
@@ -141,7 +166,7 @@ CREATE TABLE IF NOT EXISTS public.borrow_requests (
 );
 
 CREATE TABLE IF NOT EXISTS public.borrow_request_items (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     request_id UUID NOT NULL REFERENCES public.borrow_requests(id) ON DELETE CASCADE,
     component_id UUID NOT NULL REFERENCES public.components(id) ON DELETE RESTRICT,
     quantity_requested INTEGER NOT NULL CHECK (quantity_requested > 0),
@@ -150,6 +175,8 @@ CREATE TABLE IF NOT EXISTS public.borrow_request_items (
     quantity_returned INTEGER NOT NULL DEFAULT 0 CHECK (quantity_returned >= 0),
     status borrow_status NOT NULL DEFAULT 'pending',
     notes TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now()),
     CONSTRAINT uq_request_component UNIQUE (request_id, component_id)
 );
 
@@ -158,7 +185,7 @@ CREATE TABLE IF NOT EXISTS public.borrow_request_items (
 -- =====================================================================================
 
 CREATE TABLE IF NOT EXISTS public.inventory_transactions (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     transaction_number TEXT NOT NULL UNIQUE,
     component_id UUID NOT NULL REFERENCES public.components(id) ON DELETE RESTRICT,
     transaction_type transaction_type NOT NULL,
@@ -166,19 +193,19 @@ CREATE TABLE IF NOT EXISTS public.inventory_transactions (
     previous_quantity INTEGER NOT NULL CHECK (previous_quantity >= 0),
     new_quantity INTEGER NOT NULL CHECK (new_quantity >= 0),
     reference_request_id UUID REFERENCES public.borrow_requests(id) ON DELETE SET NULL,
-    performed_by UUID NOT NULL REFERENCES public.user_profiles(id) ON DELETE RESTRICT,
+    performed_by UUID NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
     notes TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
 
 CREATE TABLE IF NOT EXISTS public.audit_logs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     table_name TEXT NOT NULL,
     record_id TEXT NOT NULL,
     action TEXT NOT NULL,
     old_data JSONB,
     new_data JSONB,
-    performed_by UUID REFERENCES public.user_profiles(id) ON DELETE SET NULL,
+    performed_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
     ip_address TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc', now())
 );
@@ -187,14 +214,59 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
 -- 7. HELPER FUNCTIONS & TRIGGERS
 -- =====================================================================================
 
--- Prevent privilege escalation on user_profiles (Requirement 13)
+-- Role checking helpers with SECURITY DEFINER to safely evaluate roles without RLS recursion
+CREATE OR REPLACE FUNCTION public.is_staff()
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER STABLE
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+    IF auth.uid() IS NULL THEN
+        RETURN false;
+    END IF;
+    RETURN EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = auth.uid() AND role IN ('admin', 'lab_assistant', 'faculty')
+    );
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.is_staff() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_staff() TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER STABLE
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+    IF auth.uid() IS NULL THEN
+        RETURN false;
+    END IF;
+    RETURN EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = auth.uid() AND role = 'admin'
+    );
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.is_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
+
+-- Prevent privilege escalation on profiles (Requirement 13)
 CREATE OR REPLACE FUNCTION public.prevent_role_escalation()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 BEGIN
     -- If role is changing, verify caller is an admin
     IF NEW.role IS DISTINCT FROM OLD.role THEN
         IF NOT EXISTS (
-            SELECT 1 FROM public.user_profiles
+            SELECT 1 FROM public.profiles
             WHERE id = auth.uid() AND role = 'admin'
         ) THEN
             RAISE EXCEPTION 'Unauthorized: Only lab administrators can modify user roles.';
@@ -202,11 +274,14 @@ BEGIN
     END IF;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
-DROP TRIGGER IF EXISTS trg_prevent_role_escalation ON public.user_profiles;
+REVOKE EXECUTE ON FUNCTION public.prevent_role_escalation() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.prevent_role_escalation() TO authenticated;
+
+DROP TRIGGER IF EXISTS trg_prevent_role_escalation ON public.profiles;
 CREATE TRIGGER trg_prevent_role_escalation
-BEFORE UPDATE ON public.user_profiles
+BEFORE UPDATE ON public.profiles
 FOR EACH ROW
 EXECUTE FUNCTION public.prevent_role_escalation();
 
@@ -266,14 +341,23 @@ CREATE OR REPLACE FUNCTION public.approve_borrow_request(
     p_approver_id UUID,
     p_notes TEXT DEFAULT NULL
 )
-RETURNS BOOLEAN AS $$
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 DECLARE
     v_item RECORD;
     v_comp RECORD;
 BEGIN
+    -- Verify caller identity matches approver if invoked in authenticated context (anti-spoofing)
+    IF auth.uid() IS NOT NULL AND auth.uid() != p_approver_id THEN
+        RAISE EXCEPTION 'Unauthorized: Caller identity does not match approver ID.';
+    END IF;
+
     -- Verify approver role
     IF NOT EXISTS (
-        SELECT 1 FROM public.user_profiles
+        SELECT 1 FROM public.profiles
         WHERE id = p_approver_id AND role IN ('admin', 'lab_assistant', 'faculty')
     ) THEN
         RAISE EXCEPTION 'Unauthorized: Only faculty, assistants, or admins can approve requests.';
@@ -323,7 +407,10 @@ BEGIN
 
     RETURN true;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.approve_borrow_request(UUID, UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.approve_borrow_request(UUID, UUID, TEXT) TO authenticated;
 
 -- Issue hardware loan: converts reserved to issued
 CREATE OR REPLACE FUNCTION public.issue_borrow_request(
@@ -331,14 +418,23 @@ CREATE OR REPLACE FUNCTION public.issue_borrow_request(
     p_issuer_id UUID,
     p_notes TEXT DEFAULT NULL
 )
-RETURNS BOOLEAN AS $$
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 DECLARE
     v_item RECORD;
     v_comp RECORD;
 BEGIN
+    -- Verify caller identity matches issuer if invoked in authenticated context (anti-spoofing)
+    IF auth.uid() IS NOT NULL AND auth.uid() != p_issuer_id THEN
+        RAISE EXCEPTION 'Unauthorized: Caller identity does not match issuer ID.';
+    END IF;
+
     -- Verify issuer role
     IF NOT EXISTS (
-        SELECT 1 FROM public.user_profiles
+        SELECT 1 FROM public.profiles
         WHERE id = p_issuer_id AND role IN ('admin', 'lab_assistant')
     ) THEN
         RAISE EXCEPTION 'Unauthorized: Only lab assistants or admins can issue hardware.';
@@ -392,7 +488,10 @@ BEGIN
 
     RETURN true;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.issue_borrow_request(UUID, UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.issue_borrow_request(UUID, UUID, TEXT) TO authenticated;
 
 -- Return hardware loan: restores total & available quantities
 CREATE OR REPLACE FUNCTION public.return_borrow_request(
@@ -400,14 +499,23 @@ CREATE OR REPLACE FUNCTION public.return_borrow_request(
     p_receiver_id UUID,
     p_notes TEXT DEFAULT NULL
 )
-RETURNS BOOLEAN AS $$
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 DECLARE
     v_item RECORD;
     v_comp RECORD;
 BEGIN
+    -- Verify caller identity matches receiver if invoked in authenticated context (anti-spoofing)
+    IF auth.uid() IS NOT NULL AND auth.uid() != p_receiver_id THEN
+        RAISE EXCEPTION 'Unauthorized: Caller identity does not match receiver ID.';
+    END IF;
+
     -- Verify receiver role
     IF NOT EXISTS (
-        SELECT 1 FROM public.user_profiles
+        SELECT 1 FROM public.profiles
         WHERE id = p_receiver_id AND role IN ('admin', 'lab_assistant')
     ) THEN
         RAISE EXCEPTION 'Unauthorized: Only lab assistants or admins can receive returned hardware.';
@@ -460,13 +568,16 @@ BEGIN
 
     RETURN true;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.return_borrow_request(UUID, UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.return_borrow_request(UUID, UUID, TEXT) TO authenticated;
 
 -- =====================================================================================
 -- 9. ROW LEVEL SECURITY (RLS) POLICIES
 -- =====================================================================================
 
-ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.storage_locations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.components ENABLE ROW LEVEL SECURITY;
@@ -475,24 +586,26 @@ ALTER TABLE public.borrow_request_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.inventory_transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
--- USER PROFILES:
--- Authenticated users can view all profiles (needed for names and request tracking)
-CREATE POLICY "user_profiles_select_auth" ON public.user_profiles
-    FOR SELECT TO authenticated USING (true);
+-- PROFILES:
+-- Users can view only their own profile; lab staff/admins/faculty can view all profiles for lab management
+DROP POLICY IF EXISTS "profiles_select_auth" ON public.profiles;
+CREATE POLICY "profiles_select_auth" ON public.profiles
+    FOR SELECT TO authenticated
+    USING (
+        id = auth.uid()
+        OR public.is_staff()
+    );
 
 -- Users can update only their own profile details (excluding role via trigger)
-CREATE POLICY "user_profiles_update_self" ON public.user_profiles
+DROP POLICY IF EXISTS "profiles_update_self" ON public.profiles;
+CREATE POLICY "profiles_update_self" ON public.profiles
     FOR UPDATE TO authenticated USING (auth.uid() = id);
 
 -- Only admins can insert or delete user profiles
-CREATE POLICY "user_profiles_admin_all" ON public.user_profiles
+DROP POLICY IF EXISTS "profiles_admin_all" ON public.profiles;
+CREATE POLICY "profiles_admin_all" ON public.profiles
     FOR ALL TO authenticated
-    USING (
-        EXISTS (
-            SELECT 1 FROM public.user_profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 -- CATEGORIES:
 -- Read by all authenticated users
@@ -504,7 +617,7 @@ CREATE POLICY "categories_modify_staff" ON public.categories
     FOR ALL TO authenticated
     USING (
         EXISTS (
-            SELECT 1 FROM public.user_profiles
+            SELECT 1 FROM public.profiles
             WHERE id = auth.uid() AND role IN ('admin', 'lab_assistant')
         )
     );
@@ -519,7 +632,7 @@ CREATE POLICY "locations_modify_staff" ON public.storage_locations
     FOR ALL TO authenticated
     USING (
         EXISTS (
-            SELECT 1 FROM public.user_profiles
+            SELECT 1 FROM public.profiles
             WHERE id = auth.uid() AND role IN ('admin', 'lab_assistant')
         )
     );
@@ -534,7 +647,7 @@ CREATE POLICY "components_modify_staff" ON public.components
     FOR ALL TO authenticated
     USING (
         EXISTS (
-            SELECT 1 FROM public.user_profiles
+            SELECT 1 FROM public.profiles
             WHERE id = auth.uid() AND role IN ('admin', 'lab_assistant')
         )
     );
@@ -546,7 +659,7 @@ CREATE POLICY "borrow_requests_select" ON public.borrow_requests
     USING (
         student_id = auth.uid() OR
         EXISTS (
-            SELECT 1 FROM public.user_profiles
+            SELECT 1 FROM public.profiles
             WHERE id = auth.uid() AND role IN ('admin', 'lab_assistant', 'faculty')
         )
     );
@@ -561,7 +674,7 @@ CREATE POLICY "borrow_requests_update_staff" ON public.borrow_requests
     FOR UPDATE TO authenticated
     USING (
         EXISTS (
-            SELECT 1 FROM public.user_profiles
+            SELECT 1 FROM public.profiles
             WHERE id = auth.uid() AND role IN ('admin', 'lab_assistant', 'faculty')
         )
     );
@@ -575,7 +688,7 @@ CREATE POLICY "borrow_request_items_select" ON public.borrow_request_items
             WHERE r.id = borrow_request_items.request_id AND (
                 r.student_id = auth.uid() OR
                 EXISTS (
-                    SELECT 1 FROM public.user_profiles
+                    SELECT 1 FROM public.profiles
                     WHERE id = auth.uid() AND role IN ('admin', 'lab_assistant', 'faculty')
                 )
             )
@@ -597,7 +710,7 @@ CREATE POLICY "transactions_select_staff" ON public.inventory_transactions
     FOR SELECT TO authenticated
     USING (
         EXISTS (
-            SELECT 1 FROM public.user_profiles
+            SELECT 1 FROM public.profiles
             WHERE id = auth.uid() AND role IN ('admin', 'lab_assistant', 'faculty')
         )
     );
@@ -607,7 +720,7 @@ CREATE POLICY "transactions_insert_staff" ON public.inventory_transactions
     FOR INSERT TO authenticated
     WITH CHECK (
         EXISTS (
-            SELECT 1 FROM public.user_profiles
+            SELECT 1 FROM public.profiles
             WHERE id = auth.uid() AND role IN ('admin', 'lab_assistant')
         )
     );
@@ -618,7 +731,7 @@ CREATE POLICY "audit_logs_select_admin" ON public.audit_logs
     FOR SELECT TO authenticated
     USING (
         EXISTS (
-            SELECT 1 FROM public.user_profiles
+            SELECT 1 FROM public.profiles
             WHERE id = auth.uid() AND role = 'admin'
         )
     );

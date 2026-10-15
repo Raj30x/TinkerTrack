@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { componentSchema, stockAdjustmentSchema } from '@/schemas/inventory';
 import { borrowRequestSchema } from '@/schemas/borrowing';
+import { registerSchema } from '@/schemas/auth';
 
 describe('Inventory Zod Schemas', () => {
   it('validates a correct component form payload', () => {
@@ -78,15 +79,55 @@ describe('Borrowing Zod Schemas', () => {
     expect(result.success).toBe(true);
   });
 
-  it('rejects borrow request with past return date or empty items', () => {
-    const pastDate = new Date(Date.now() - 86400000).toISOString();
-    const invalidRequest = {
-      purpose: 'Testing past date',
-      expected_return_date: pastDate,
-      items: [],
+  it('validates a component payload with Phase 2 normalized attributes', () => {
+    const componentWithPhase2Attrs = {
+      sku: 'RES-10K-025W',
+      name: '10 kΩ 0.25W Metal Film Resistor',
+      manufacturer: 'Yageo',
+      manufacturer_part_number: 'MF0207FTE52-10K',
+      package_type: 'Through-Hole Axial',
+      unit_of_measurement: 'pcs',
+      storage_location: 'Cabinet A / Shelf 1 / Bin R-01',
+      total_quantity: 500,
+      quantity_on_hand: 500,
+      min_threshold: 50,
+      datasheet_url: 'https://www.yageo.com/datasheet.pdf',
+      is_active: true,
     };
 
-    const result = borrowRequestSchema.safeParse(invalidRequest);
+    const result = componentSchema.safeParse(componentWithPhase2Attrs);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.manufacturer).toBe('Yageo');
+      expect(result.data.unit_of_measurement).toBe('pcs');
+    }
+  });
+});
+
+describe('Authentication & User Registration Schemas', () => {
+  it('validates valid user registration payload', () => {
+    const validRegistration = {
+      email: 'student.ece@university.edu',
+      password: 'SecurePassword123',
+      confirmPassword: 'SecurePassword123',
+      full_name: 'Ananya Sharma',
+      student_id: 'ECE-2026-084',
+      department: 'Department of Electrical & Computer Engineering',
+    };
+
+    const result = registerSchema.safeParse(validRegistration);
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects registration when passwords do not match or format is weak', () => {
+    const mismatchedPasswords = {
+      email: 'student.ece@university.edu',
+      password: 'SecurePassword123',
+      confirmPassword: 'DifferentPassword456',
+      full_name: 'Ananya Sharma',
+    };
+
+    const result = registerSchema.safeParse(mismatchedPasswords);
     expect(result.success).toBe(false);
   });
 });

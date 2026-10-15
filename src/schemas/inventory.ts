@@ -14,7 +14,16 @@ export const componentSchema = z.object({
     .trim(),
   description: z.string().max(1000, 'Description cannot exceed 1000 characters').optional().nullable(),
   category_id: z.string().uuid('Please select a valid category').optional().nullable(),
+  manufacturer: z.string().max(100).optional().nullable(),
+  manufacturer_part_number: z.string().max(100).optional().nullable(),
+  unit_of_measurement: z.string().max(20).default('pcs'),
+  storage_location: z.string().max(200).optional().nullable(),
   storage_location_id: z.string().uuid('Please select a valid storage location').optional().nullable(),
+  quantity_on_hand: z
+    .number({ invalid_type_error: 'Quantity must be a number' })
+    .int('Quantity must be an integer')
+    .nonnegative('Quantity cannot be negative')
+    .optional(),
   total_quantity: z
     .number({ invalid_type_error: 'Quantity must be a number' })
     .int('Quantity must be an integer')
