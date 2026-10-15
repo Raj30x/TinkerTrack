@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import type { ComponentStockStatus, BorrowRequestStatus, UserRole } from '@/types/inventory';
+import type { ComponentStockStatus, BorrowRequestStatus, UserRole } from '@/types';
 
 interface StatusBadgeProps {
   status: ComponentStockStatus | BorrowRequestStatus | UserRole | string;
