@@ -15,6 +15,18 @@ export type BorrowRequestStatus =
   | 'rejected'
   | 'cancelled';
 
+export interface Profile {
+  id: string;
+  email: string;
+  full_name: string;
+  student_or_staff_id: string | null;
+  role: 'admin' | 'lab_assistant' | 'faculty' | 'student';
+  department: string | null;
+  phone: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface UserProfile {
   id: string;
   email: string;

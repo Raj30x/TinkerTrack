@@ -29,6 +29,41 @@ export type TransactionType =
 export interface Database {
   public: {
     Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          email: string;
+          full_name: string;
+          student_or_staff_id: string | null;
+          role: UserRole;
+          department: string | null;
+          phone: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          email: string;
+          full_name: string;
+          student_or_staff_id?: string | null;
+          role?: UserRole;
+          department?: string | null;
+          phone?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          email?: string;
+          full_name?: string;
+          student_or_staff_id?: string | null;
+          role?: UserRole;
+          department?: string | null;
+          phone?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
       user_profiles: {
         Row: {
           id: string;
@@ -60,6 +95,7 @@ export interface Database {
           department?: string | null;
           student_id?: string | null;
           phone?: string | null;
+          created_at?: string;
           updated_at?: string;
         };
       };
@@ -71,6 +107,7 @@ export interface Database {
           description: string | null;
           parent_id: string | null;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           id?: string;
@@ -79,6 +116,7 @@ export interface Database {
           description?: string | null;
           parent_id?: string | null;
           created_at?: string;
+          updated_at?: string;
         };
         Update: {
           id?: string;
@@ -86,6 +124,8 @@ export interface Database {
           slug?: string;
           description?: string | null;
           parent_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
       };
       storage_locations: {
@@ -97,6 +137,7 @@ export interface Database {
           bin: string | null;
           description: string | null;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           id?: string;
@@ -106,6 +147,7 @@ export interface Database {
           bin?: string | null;
           description?: string | null;
           created_at?: string;
+          updated_at?: string;
         };
         Update: {
           id?: string;
@@ -114,6 +156,8 @@ export interface Database {
           shelf?: string;
           bin?: string | null;
           description?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
       };
       components: {
@@ -121,17 +165,24 @@ export interface Database {
           id: string;
           sku: string;
           name: string;
-          description: string | null;
           category_id: string | null;
-          storage_location_id: string | null;
+          manufacturer: string | null;
+          manufacturer_part_number: string | null;
+          package_type: string | null;
+          description: string | null;
+          unit_of_measurement: string;
+          quantity_on_hand: number;
+          quantity_reserved: number;
           total_quantity: number;
           available_quantity: number;
           reserved_quantity: number;
           min_threshold: number;
+          storage_location: string | null;
+          storage_location_id: string | null;
           datasheet_url: string | null;
           image_url: string | null;
-          package_type: string | null;
           is_active: boolean;
+          created_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -139,17 +190,24 @@ export interface Database {
           id?: string;
           sku: string;
           name: string;
-          description?: string | null;
           category_id?: string | null;
-          storage_location_id?: string | null;
+          manufacturer?: string | null;
+          manufacturer_part_number?: string | null;
+          package_type?: string | null;
+          description?: string | null;
+          unit_of_measurement?: string;
+          quantity_on_hand?: number;
+          quantity_reserved?: number;
           total_quantity?: number;
           available_quantity?: number;
           reserved_quantity?: number;
           min_threshold?: number;
+          storage_location?: string | null;
+          storage_location_id?: string | null;
           datasheet_url?: string | null;
           image_url?: string | null;
-          package_type?: string | null;
           is_active?: boolean;
+          created_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -157,17 +215,25 @@ export interface Database {
           id?: string;
           sku?: string;
           name?: string;
-          description?: string | null;
           category_id?: string | null;
-          storage_location_id?: string | null;
+          manufacturer?: string | null;
+          manufacturer_part_number?: string | null;
+          package_type?: string | null;
+          description?: string | null;
+          unit_of_measurement?: string;
+          quantity_on_hand?: number;
+          quantity_reserved?: number;
           total_quantity?: number;
           available_quantity?: number;
           reserved_quantity?: number;
           min_threshold?: number;
+          storage_location?: string | null;
+          storage_location_id?: string | null;
           datasheet_url?: string | null;
           image_url?: string | null;
-          package_type?: string | null;
           is_active?: boolean;
+          created_by?: string | null;
+          created_at?: string;
           updated_at?: string;
         };
       };
@@ -175,16 +241,20 @@ export interface Database {
         Row: {
           id: string;
           request_number: string;
+          user_id: string;
           student_id: string;
           purpose: string;
           project_name: string | null;
           course_code: string | null;
-          status: BorrowStatus;
-          requested_at: string;
-          approved_by: string | null;
-          approved_at: string | null;
+          required_date: string;
           expected_return_date: string;
           actual_return_date: string | null;
+          status: BorrowStatus;
+          reviewed_by: string | null;
+          approved_by: string | null;
+          reviewed_at: string | null;
+          approved_at: string | null;
+          review_notes: string | null;
           notes: string | null;
           created_at: string;
           updated_at: string;
@@ -192,16 +262,20 @@ export interface Database {
         Insert: {
           id?: string;
           request_number?: string;
-          student_id: string;
+          user_id?: string;
+          student_id?: string;
           purpose: string;
           project_name?: string | null;
           course_code?: string | null;
-          status?: BorrowStatus;
-          requested_at?: string;
-          approved_by?: string | null;
-          approved_at?: string | null;
-          expected_return_date: string;
+          required_date?: string;
+          expected_return_date?: string;
           actual_return_date?: string | null;
+          status?: BorrowStatus;
+          reviewed_by?: string | null;
+          approved_by?: string | null;
+          reviewed_at?: string | null;
+          approved_at?: string | null;
+          review_notes?: string | null;
           notes?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -209,16 +283,22 @@ export interface Database {
         Update: {
           id?: string;
           request_number?: string;
+          user_id?: string;
           student_id?: string;
           purpose?: string;
           project_name?: string | null;
           course_code?: string | null;
-          status?: BorrowStatus;
-          approved_by?: string | null;
-          approved_at?: string | null;
+          required_date?: string;
           expected_return_date?: string;
           actual_return_date?: string | null;
+          status?: BorrowStatus;
+          reviewed_by?: string | null;
+          approved_by?: string | null;
+          reviewed_at?: string | null;
+          approved_at?: string | null;
+          review_notes?: string | null;
           notes?: string | null;
+          created_at?: string;
           updated_at?: string;
         };
       };
@@ -233,6 +313,8 @@ export interface Database {
           quantity_returned: number;
           status: BorrowStatus;
           notes: string | null;
+          created_at: string;
+          updated_at: string;
         };
         Insert: {
           id?: string;
@@ -244,6 +326,8 @@ export interface Database {
           quantity_returned?: number;
           status?: BorrowStatus;
           notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Update: {
           id?: string;
@@ -255,6 +339,8 @@ export interface Database {
           quantity_returned?: number;
           status?: BorrowStatus;
           notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
       };
       inventory_transactions: {
@@ -262,12 +348,15 @@ export interface Database {
           id: string;
           transaction_number: string;
           component_id: string;
+          user_id: string;
+          performed_by: string;
           transaction_type: TransactionType;
+          quantity_delta: number;
           quantity: number;
           previous_quantity: number;
           new_quantity: number;
+          borrow_request_id: string | null;
           reference_request_id: string | null;
-          performed_by: string;
           notes: string | null;
           created_at: string;
         };
@@ -275,19 +364,33 @@ export interface Database {
           id?: string;
           transaction_number?: string;
           component_id: string;
+          user_id?: string;
+          performed_by?: string;
           transaction_type: TransactionType;
-          quantity: number;
-          previous_quantity: number;
-          new_quantity: number;
+          quantity_delta?: number;
+          quantity?: number;
+          previous_quantity?: number;
+          new_quantity?: number;
+          borrow_request_id?: string | null;
           reference_request_id?: string | null;
-          performed_by: string;
           notes?: string | null;
           created_at?: string;
         };
         Update: {
           id?: string;
           transaction_number?: string;
+          component_id?: string;
+          user_id?: string;
+          performed_by?: string;
+          transaction_type?: TransactionType;
+          quantity_delta?: number;
+          quantity?: number;
+          previous_quantity?: number;
+          new_quantity?: number;
+          borrow_request_id?: string | null;
+          reference_request_id?: string | null;
           notes?: string | null;
+          created_at?: string;
         };
       };
       audit_logs: {
@@ -315,6 +418,14 @@ export interface Database {
         };
         Update: {
           id?: string;
+          table_name?: string;
+          record_id?: string;
+          action?: string;
+          old_data?: Json | null;
+          new_data?: Json | null;
+          performed_by?: string | null;
+          ip_address?: string | null;
+          created_at?: string;
         };
       };
     };
