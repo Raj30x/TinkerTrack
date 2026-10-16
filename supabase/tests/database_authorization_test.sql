@@ -2,7 +2,7 @@
 -- TinkerTrack Database Security & Authorization Verification Script
 -- Target Engine: PostgreSQL 15+ / Supabase
 -- Description: Verifies RLS policies, least-privilege grants, and privilege escalation
---              prevention triggers across Student, Lab Assistant, and Admin roles.
+--              prevention triggers across Student, Lab Assistant, Faculty, and Admin roles.
 -- =====================================================================================
 
 BEGIN;
@@ -34,41 +34,25 @@ BEGIN
     END IF;
 END $$;
 
--- 2. Verify Helper Functions Security Settings
+-- 2. Verify Helper Functions Security Settings (SECURITY DEFINER)
 DO $$
+DECLARE
+    v_helper TEXT;
+    v_helpers TEXT[] := ARRAY['is_admin', 'is_lab_assistant', 'is_faculty', 'is_staff', 'handle_new_user', 'prevent_profile_privilege_escalation'];
 BEGIN
-    -- Verify search_path is set to public, pg_temp on SECURITY DEFINER functions
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_proc p
-        JOIN pg_namespace n ON p.pronamespace = n.oid
-        WHERE n.nspname = 'public' 
-          AND p.proname = 'is_admin'
-          AND p.prosecdef = true
-    ) THEN
-        RAISE EXCEPTION 'TEST FAILED: public.is_admin() must be SECURITY DEFINER.';
-    END IF;
+    FOREACH v_helper IN ARRAY v_helpers LOOP
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_proc p
+            JOIN pg_namespace n ON p.pronamespace = n.oid
+            WHERE n.nspname = 'public' 
+              AND p.proname = v_helper
+              AND p.prosecdef = true
+        ) THEN
+            RAISE EXCEPTION 'TEST FAILED: public.%() must be declared as SECURITY DEFINER.', v_helper;
+        END IF;
+    END LOOP;
 
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_proc p
-        JOIN pg_namespace n ON p.pronamespace = n.oid
-        WHERE n.nspname = 'public' 
-          AND p.proname = 'is_lab_assistant'
-          AND p.prosecdef = true
-    ) THEN
-        RAISE EXCEPTION 'TEST FAILED: public.is_lab_assistant() must be SECURITY DEFINER.';
-    END IF;
-
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_proc p
-        JOIN pg_namespace n ON p.pronamespace = n.oid
-        WHERE n.nspname = 'public' 
-          AND p.proname = 'handle_new_user'
-          AND p.prosecdef = true
-    ) THEN
-        RAISE EXCEPTION 'TEST FAILED: public.handle_new_user() must be SECURITY DEFINER.';
-    END IF;
-
-    RAISE NOTICE 'TEST PASSED: Helper functions are correctly configured as SECURITY DEFINER.';
+    RAISE NOTICE 'TEST PASSED: All role evaluation and trigger helper functions are correctly configured as SECURITY DEFINER.';
 END $$;
 
 -- 3. Verify user_profiles view enforces security_invoker = true
@@ -98,6 +82,24 @@ BEGIN
         RAISE EXCEPTION 'TEST FAILED: Anti-privilege escalation trigger is missing on public.profiles.';
     ELSE
         RAISE NOTICE 'TEST PASSED: Anti-privilege escalation trigger trg_prevent_profile_escalation is active.';
+    END IF;
+END $$;
+
+-- 5. Verify anon role has no direct modification permissions on public tables
+DO $$
+DECLARE
+    v_leak INT;
+BEGIN
+    SELECT COUNT(*) INTO v_leak
+    FROM information_schema.table_privileges
+    WHERE grantee = 'anon'
+      AND table_schema = 'public'
+      AND privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE');
+
+    IF v_leak > 0 THEN
+        RAISE EXCEPTION 'TEST FAILED: The unauthenticated anon role possesses % table mutation privileges.', v_leak;
+    ELSE
+        RAISE NOTICE 'TEST PASSED: Unauthenticated anon role possesses zero mutation privileges on public tables.';
     END IF;
 END $$;
 

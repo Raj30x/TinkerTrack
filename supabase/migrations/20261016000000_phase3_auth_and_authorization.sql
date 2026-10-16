@@ -4,11 +4,45 @@
 -- Target Engine: PostgreSQL 15+ / Supabase
 -- Description: Robust Supabase Auth integration, automatic student profile provisioning,
 --              anti-privilege escalation enforcement, least-privilege PostgreSQL grants,
---              and role-based RLS policies for Admin, Lab Assistant, and Student.
+--              and role-based RLS policies for Admin, Lab Assistant, Faculty, and Student.
 -- =====================================================================================
 
 -- =====================================================================================
--- 1. SECURITY DEFINER ROLE EVALUATION HELPERS (Non-Recursive)
+-- 0. INSTITUTIONAL ROLE SPECIFICATION & GOVERNANCE MODEL
+-- =====================================================================================
+-- The TinkerTrack authorization framework enforces four distinct institutional roles:
+--
+-- 1. 'admin': Laboratory Director / Systems Administrator
+--    - Capabilities: Complete lab administration, manage inventory, process all borrowing
+--      requests, view transaction ledgers and audit reports, manage user roles.
+--    - Restrictions: Cannot demote own account (anti-lockout protection).
+--
+-- 2. 'lab_assistant': Laboratory Staff Member
+--    - Capabilities: Manage routine inventory (components, categories, locations), process
+--      eligible borrow requests, issue components, record hardware returns, view inventory
+--      movement logs and reports.
+--    - Restrictions: Cannot modify user roles, cannot view administrative audit logs,
+--      cannot browse arbitrary user profile directories.
+--
+-- 3. 'faculty': Academic Staff (Professors, Course Instructors, Principal Investigators)
+--    - Capabilities: Read permitted component catalog, submit personal borrowing requests
+--      for research or course curriculum, view personal borrow request history, view inventory
+--      availability reports for academic planning.
+--    - Restrictions: CANNOT modify physical inventory stock directly, CANNOT approve student
+--      borrowing requests (lab crib checkouts must be handled by lab staff), CANNOT modify
+--      user roles, CANNOT view administrative audit logs, CANNOT access broader user directory.
+--
+-- 4. 'student': Student Laboratory Member
+--    - Capabilities: Read permitted component catalog, submit personal borrowing requests
+--      (starting strictly in 'pending' status), view personal request history, cancel own
+--      pending requests.
+--    - Restrictions: CANNOT update physical stock, CANNOT approve requests, CANNOT modify
+--      another user's requests, CANNOT insert stock movements, CANNOT view inventory
+--      transactions or audit logs, CANNOT modify own or others' roles.
+-- =====================================================================================
+
+-- =====================================================================================
+-- 1. SECURITY DEFINER ROLE EVALUATION HELPERS (Non-Recursive, Safe Search Path)
 -- =====================================================================================
 
 -- Helper: Verify if current authenticated user is an administrator
@@ -16,7 +50,7 @@ CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER STABLE
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $$
 BEGIN
     IF auth.uid() IS NULL THEN
@@ -34,7 +68,7 @@ CREATE OR REPLACE FUNCTION public.is_lab_assistant()
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER STABLE
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $$
 BEGIN
     IF auth.uid() IS NULL THEN
@@ -47,12 +81,30 @@ BEGIN
 END;
 $$;
 
--- Helper: Verify if current authenticated user is staff (admin, lab_assistant, faculty)
+-- Helper: Verify if current authenticated user is faculty
+CREATE OR REPLACE FUNCTION public.is_faculty()
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER STABLE
+SET search_path = ''
+AS $$
+BEGIN
+    IF auth.uid() IS NULL THEN
+        RETURN false;
+    END IF;
+    RETURN EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = auth.uid() AND role = 'faculty'
+    );
+END;
+$$;
+
+-- Helper: Verify if current authenticated user is lab staff (admin or lab_assistant)
 CREATE OR REPLACE FUNCTION public.is_staff()
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER STABLE
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $$
 BEGIN
     IF auth.uid() IS NULL THEN
@@ -70,7 +122,7 @@ CREATE OR REPLACE FUNCTION public.current_user_role()
 RETURNS public.user_role
 LANGUAGE plpgsql
 SECURITY DEFINER STABLE
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $$
 DECLARE
     v_role public.user_role;
@@ -79,7 +131,7 @@ BEGIN
         RETURN NULL;
     END IF;
     SELECT role INTO v_role FROM public.profiles WHERE id = auth.uid();
-    RETURN COALESCE(v_role, 'student'::public.user_role);
+    RETURN pg_catalog.coalesce(v_role, 'student'::public.user_role);
 END;
 $$;
 
@@ -89,6 +141,9 @@ GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 
 REVOKE EXECUTE ON FUNCTION public.is_lab_assistant() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_lab_assistant() TO authenticated;
+
+REVOKE EXECUTE ON FUNCTION public.is_faculty() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_faculty() TO authenticated;
 
 REVOKE EXECUTE ON FUNCTION public.is_staff() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_staff() TO authenticated;
@@ -105,7 +160,7 @@ CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $$
 DECLARE
     v_full_name TEXT;
@@ -113,15 +168,15 @@ DECLARE
     v_department TEXT;
     v_phone TEXT;
 BEGIN
-    -- Extract optional metadata provided during registration
-    v_full_name := COALESCE(
-        NULLIF(TRIM(NEW.raw_user_meta_data->>'full_name'), ''),
-        NULLIF(TRIM(NEW.raw_user_meta_data->>'name'), ''),
-        split_part(NEW.email, '@', 1)
+    -- Extract optional metadata provided during registration safely
+    v_full_name := pg_catalog.coalesce(
+        pg_catalog.nullif(pg_catalog.btrim(NEW.raw_user_meta_data->>'full_name'), ''),
+        pg_catalog.nullif(pg_catalog.btrim(NEW.raw_user_meta_data->>'name'), ''),
+        pg_catalog.split_part(NEW.email, '@', 1)
     );
-    v_student_id := NULLIF(TRIM(NEW.raw_user_meta_data->>'student_id'), '');
-    v_department := NULLIF(TRIM(NEW.raw_user_meta_data->>'department'), '');
-    v_phone := NULLIF(TRIM(NEW.raw_user_meta_data->>'phone'), '');
+    v_student_id := pg_catalog.nullif(pg_catalog.btrim(NEW.raw_user_meta_data->>'student_id'), '');
+    v_department := pg_catalog.nullif(pg_catalog.btrim(NEW.raw_user_meta_data->>'department'), '');
+    v_phone := pg_catalog.nullif(pg_catalog.btrim(NEW.raw_user_meta_data->>'phone'), '');
 
     -- Newly registered users strictly receive the 'student' role by default
     -- Never trust or accept privileged role values passed via user metadata
@@ -140,15 +195,15 @@ BEGIN
         NEW.email,
         v_full_name,
         v_student_id,
-        'student',
+        'student'::public.user_role,
         v_department,
         v_phone,
-        timezone('utc', now()),
-        timezone('utc', now())
+        pg_catalog.timezone('utc', pg_catalog.now()),
+        pg_catalog.timezone('utc', pg_catalog.now())
     )
     ON CONFLICT (id) DO UPDATE SET
         email = EXCLUDED.email,
-        updated_at = timezone('utc', now())
+        updated_at = pg_catalog.timezone('utc', pg_catalog.now())
         -- Crucial: role is NEVER updated on conflict to prevent escalation
     WHERE public.profiles.id = NEW.id;
 
@@ -178,7 +233,7 @@ CREATE OR REPLACE FUNCTION public.prevent_profile_privilege_escalation()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $$
 BEGIN
     -- Check on UPDATE: If role is being changed, caller must be an authenticated administrator
@@ -191,15 +246,15 @@ BEGIN
     END IF;
 
     -- Check on INSERT: Direct insert from non-admin authenticated users cannot set privileged roles
-    IF TG_OP = 'INSERT' AND NEW.role != 'student' THEN
+    IF TG_OP = 'INSERT' AND NEW.role != 'student'::public.user_role THEN
         IF auth.uid() IS NOT NULL THEN
             IF NOT public.is_admin() THEN
                 -- Force role to student for self-registration or non-admin inserts
-                NEW.role := 'student';
+                NEW.role := 'student'::public.user_role;
             END IF;
         ELSE
             -- System / trigger context without authenticated user defaults to student
-            NEW.role := 'student';
+            NEW.role := 'student'::public.user_role;
         END IF;
     END IF;
 
@@ -306,7 +361,7 @@ CREATE POLICY "profiles_admin_manage" ON public.profiles
 
 -- -------------------------------------------------------------------------------------
 -- 5.2 CATEGORIES & STORAGE LOCATIONS POLICIES
--- Students can read; Admin and Lab Assistant can manage routine inventory.
+-- Students & Faculty can read; Admin and Lab Assistant can manage routine inventory.
 -- -------------------------------------------------------------------------------------
 
 DROP POLICY IF EXISTS "categories_select_auth" ON public.categories;
@@ -333,8 +388,8 @@ CREATE POLICY "locations_staff_manage" ON public.storage_locations
 
 -- -------------------------------------------------------------------------------------
 -- 5.3 COMPONENTS POLICIES
--- Students can read permitted catalog records.
--- Students CANNOT update physical stock or modify catalog.
+-- Students & Faculty can read permitted catalog records.
+-- Students & Faculty CANNOT update physical stock or modify catalog.
 -- Admin and Lab Assistant can manage components.
 -- -------------------------------------------------------------------------------------
 
@@ -351,8 +406,8 @@ CREATE POLICY "components_staff_manage" ON public.components
 
 -- -------------------------------------------------------------------------------------
 -- 5.4 BORROW REQUESTS POLICIES
--- Students can create requests and view personal request history.
--- Students CANNOT approve requests or modify another user's requests.
+-- Students and Faculty can create requests and view personal request history.
+-- Students and Faculty CANNOT approve requests or modify another user's requests.
 -- Admin and Lab Assistant can view and process eligible borrowing requests.
 -- -------------------------------------------------------------------------------------
 
@@ -388,7 +443,7 @@ CREATE POLICY "borrow_requests_update_staff" ON public.borrow_requests
         OR public.is_lab_assistant()
     );
 
--- Allow students to cancel ONLY their own pending requests (cannot approve or escalate)
+-- Allow requesters (students/faculty) to cancel ONLY their own pending requests
 DROP POLICY IF EXISTS "borrow_requests_cancel_student" ON public.borrow_requests;
 CREATE POLICY "borrow_requests_cancel_student" ON public.borrow_requests
     FOR UPDATE TO authenticated
@@ -403,7 +458,7 @@ CREATE POLICY "borrow_requests_cancel_student" ON public.borrow_requests
 
 -- -------------------------------------------------------------------------------------
 -- 5.5 BORROW REQUEST ITEMS POLICIES
--- Students can only access items of requests they own.
+-- Students and Faculty can only access items of requests they own.
 -- Admin and Lab Assistant can access and manage all request items.
 -- -------------------------------------------------------------------------------------
 
@@ -446,7 +501,7 @@ CREATE POLICY "borrow_request_items_staff_manage" ON public.borrow_request_items
 
 -- -------------------------------------------------------------------------------------
 -- 5.6 INVENTORY TRANSACTIONS POLICIES
--- Students CANNOT view transactions or insert stock movements directly.
+-- Students & Faculty CANNOT view transactions or insert stock movements directly.
 -- Admin and Lab Assistant can view transactions and log stock movements.
 -- -------------------------------------------------------------------------------------
 
@@ -499,3 +554,83 @@ FROM public.profiles;
 -- Grant permissions on the view
 REVOKE ALL ON public.user_profiles FROM anon;
 GRANT SELECT ON public.user_profiles TO authenticated;
+
+-- =====================================================================================
+-- 7. FIRST-ADMINISTRATOR BOOTSTRAP PROCEDURE (Requirement 6)
+-- =====================================================================================
+-- Controlled, secure function for bootstrapping the initial system administrator.
+-- Enforces that:
+--   1. Can ONLY be invoked when ZERO administrators exist in the entire database.
+--   2. Target profile must already be registered in public.profiles.
+--   3. Revoked from anon and authenticated; executable only by service_role / superuser.
+--   4. Automatically logs an audit event upon promotion.
+-- =====================================================================================
+
+CREATE OR REPLACE FUNCTION public.bootstrap_initial_admin(p_admin_email TEXT)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_admin_count INT;
+    v_target_id UUID;
+BEGIN
+    -- Input sanitization
+    IF p_admin_email IS NULL OR pg_catalog.btrim(p_admin_email) = '' THEN
+        RAISE EXCEPTION 'Bootstrap Violation: Admin email address must be provided.';
+    END IF;
+
+    -- Anti-tampering check: ensure NO administrator currently exists in the database
+    SELECT pg_catalog.count(*) INTO v_admin_count
+    FROM public.profiles
+    WHERE role = 'admin'::public.user_role;
+
+    IF v_admin_count > 0 THEN
+        RAISE EXCEPTION 'Bootstrap Violation: Initial administrator already exists (% admin(s) present). New administrators must be promoted by an existing administrator.', v_admin_count;
+    END IF;
+
+    -- Verify the target user profile exists
+    SELECT id INTO v_target_id
+    FROM public.profiles
+    WHERE email = pg_catalog.btrim(p_admin_email);
+
+    IF v_target_id IS NULL THEN
+        RAISE EXCEPTION 'Bootstrap Violation: User with email "%" does not exist. The user must register first.', p_admin_email;
+    END IF;
+
+    -- Elevate target user to admin role
+    UPDATE public.profiles
+    SET
+        role = 'admin'::public.user_role,
+        updated_at = pg_catalog.timezone('utc', pg_catalog.now())
+    WHERE id = v_target_id;
+
+    -- Log to audit_logs if table is present
+    IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'audit_logs') THEN
+        INSERT INTO public.audit_logs (
+            table_name,
+            record_id,
+            action,
+            performed_by,
+            new_state
+        ) VALUES (
+            'profiles',
+            v_target_id,
+            'BOOTSTRAP_FIRST_ADMIN',
+            v_target_id,
+            pg_catalog.jsonb_build_object(
+                'email', p_admin_email,
+                'role', 'admin',
+                'promoted_via', 'bootstrap_initial_admin'
+            )
+        );
+    END IF;
+
+    RETURN true;
+END;
+$$;
+
+-- Restrict execution: NEVER grant to anon or authenticated
+REVOKE EXECUTE ON FUNCTION public.bootstrap_initial_admin(TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.bootstrap_initial_admin(TEXT) TO service_role;

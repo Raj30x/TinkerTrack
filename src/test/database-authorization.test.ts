@@ -24,10 +24,9 @@ describe('Phase 3 Database Authorization & RLS Migration Invariants', () => {
     // Must define handle_new_user trigger function
     expect(migrationContent).toMatch(/CREATE OR REPLACE FUNCTION public\.handle_new_user\(\)/i);
     // Must default role strictly to 'student'
-    expect(migrationContent).toMatch(/'student'/i);
-    expect(migrationContent).toMatch(/role.*?'student'/i);
-    // Must be SECURITY DEFINER with safe search_path
-    expect(migrationContent).toMatch(/FUNCTION public\.handle_new_user\(\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = public, pg_temp/i);
+    expect(migrationContent).toMatch(/'student'::public\.user_role/i);
+    // Must be SECURITY DEFINER with empty search_path
+    expect(migrationContent).toMatch(/FUNCTION public\.handle_new_user\(\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = ''/i);
     // Must NOT overwrite role on conflict
     expect(migrationContent).toMatch(/ON CONFLICT \(id\) DO UPDATE SET/i);
     expect(migrationContent).not.toMatch(/role = EXCLUDED\.role/i);
@@ -40,8 +39,9 @@ describe('Phase 3 Database Authorization & RLS Migration Invariants', () => {
     expect(migrationContent).toMatch(/NOT public\.is_admin\(\)/i);
     expect(migrationContent).toMatch(/RAISE EXCEPTION 'Security Violation: Only lab administrators can modify user roles\.'/i);
     // Must force role to student on non-admin INSERT
-    expect(migrationContent).toMatch(/NEW\.role != 'student'/i);
-    expect(migrationContent).toMatch(/NEW\.role := 'student'/i);
+    expect(migrationContent).toMatch(/NEW\.role != 'student'::public\.user_role/i);
+    expect(migrationContent).toMatch(/NEW\.role := 'student'::public\.user_role/i);
+    expect(migrationContent).toMatch(/FUNCTION public\.prevent_profile_privilege_escalation\(\)[\s\S]*?SET search_path = ''/i);
   });
 
   it('protects public.profiles SELECT so users only access self and admins access broader info', () => {
@@ -52,27 +52,27 @@ describe('Phase 3 Database Authorization & RLS Migration Invariants', () => {
     expect(migrationContent).not.toMatch(/CREATE POLICY ["']profiles_select_auth["'] ON public\.profiles\s+FOR SELECT TO authenticated\s+USING\s*\(\s*true\s*\)/i);
   });
 
-  it('prohibits students from updating physical stock or components catalog', () => {
+  it('prohibits students and faculty from updating physical stock or components catalog', () => {
     expect(migrationContent).toMatch(/CREATE POLICY ["']components_staff_manage["'] ON public\.components/i);
     // Components modification strictly requires admin or lab_assistant
     expect(migrationContent).toMatch(/public\.is_admin\(\)\s*OR\s*public\.is_lab_assistant\(\)/i);
   });
 
-  it('prohibits students from inserting stock movements directly', () => {
+  it('prohibits students and faculty from inserting stock movements directly', () => {
     expect(migrationContent).toMatch(/CREATE POLICY ["']transactions_insert_staff["'] ON public\.inventory_transactions/i);
     expect(migrationContent).toMatch(/FOR INSERT TO authenticated\s+WITH CHECK\s*\(\s*public\.is_admin\(\)\s*OR\s*public\.is_lab_assistant\(\)\s*\)/i);
   });
 
-  it('prohibits students from viewing inventory transaction movements', () => {
+  it('prohibits students and faculty from viewing inventory transaction movements', () => {
     expect(migrationContent).toMatch(/CREATE POLICY ["']transactions_select_staff["'] ON public\.inventory_transactions/i);
     expect(migrationContent).toMatch(/FOR SELECT TO authenticated\s+USING\s*\(\s*public\.is_admin\(\)\s*OR\s*public\.is_lab_assistant\(\)\s*\)/i);
   });
 
-  it('prevents students from approving requests or modifying other users requests', () => {
-    // Only staff can update status (approve, issue, return)
+  it('prevents students and faculty from approving requests or modifying other users requests', () => {
+    // Only lab staff can update status (approve, issue, return)
     expect(migrationContent).toMatch(/CREATE POLICY ["']borrow_requests_update_staff["'] ON public\.borrow_requests/i);
     expect(migrationContent).toMatch(/public\.is_admin\(\)\s*OR\s*public\.is_lab_assistant\(\)/i);
-    // Student can only cancel own pending request
+    // Requesters can only cancel own pending request
     expect(migrationContent).toMatch(/CREATE POLICY ["']borrow_requests_cancel_student["'] ON public\.borrow_requests/i);
     expect(migrationContent).toMatch(/status = 'cancelled'/i);
   });
@@ -84,11 +84,11 @@ describe('Phase 3 Database Authorization & RLS Migration Invariants', () => {
     expect(migrationContent).toMatch(/GRANT USAGE ON SCHEMA public TO authenticated;/i);
   });
 
-  it('defines non-recursive SECURITY DEFINER role checking helpers with safe search_path', () => {
-    const helpers = ['is_admin', 'is_lab_assistant', 'is_staff', 'current_user_role'];
+  it('defines non-recursive SECURITY DEFINER role checking helpers with safe search_path = \'\'', () => {
+    const helpers = ['is_admin', 'is_lab_assistant', 'is_faculty', 'is_staff', 'current_user_role'];
     for (const helper of helpers) {
       expect(migrationContent).toMatch(
-        new RegExp(`CREATE OR REPLACE FUNCTION public\\.${helper}\\(\\)[\\s\\S]*?SECURITY DEFINER STABLE[\\s\\S]*?SET search_path = public, pg_temp`, 'i')
+        new RegExp(`CREATE OR REPLACE FUNCTION public\\.${helper}\\(\\)[\\s\\S]*?SECURITY DEFINER STABLE[\\s\\S]*?SET search_path = ''`, 'i')
       );
       expect(migrationContent).toMatch(
         new RegExp(`REVOKE EXECUTE ON FUNCTION public\\.${helper}\\(\\) FROM PUBLIC, anon;`, 'i')
@@ -98,11 +98,22 @@ describe('Phase 3 Database Authorization & RLS Migration Invariants', () => {
       );
     }
   });
+
+  it('defines controlled first-administrator bootstrap function restricted to service_role', () => {
+    expect(migrationContent).toMatch(/CREATE OR REPLACE FUNCTION public\.bootstrap_initial_admin\(p_admin_email TEXT\)/i);
+    expect(migrationContent).toMatch(/FUNCTION public\.bootstrap_initial_admin[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = ''/i);
+    // Must check zero existing administrators
+    expect(migrationContent).toMatch(/SELECT pg_catalog\.count\(\*\)\s+INTO v_admin_count\s+FROM public\.profiles\s+WHERE role = 'admin'/i);
+    expect(migrationContent).toMatch(/Initial administrator already exists/i);
+    // Must revoke from PUBLIC, anon, authenticated and grant strictly to service_role
+    expect(migrationContent).toMatch(/REVOKE EXECUTE ON FUNCTION public\.bootstrap_initial_admin\(TEXT\) FROM PUBLIC, anon, authenticated;/i);
+    expect(migrationContent).toMatch(/GRANT EXECUTE ON FUNCTION public\.bootstrap_initial_admin\(TEXT\) TO service_role;/i);
+  });
 });
 
 /**
  * Role-Based Access Control (RBAC) Logic Matrix Verification
- * Tests the exact logic of RLS predicates across all roles.
+ * Tests the exact logic of RLS predicates across all four supported institutional roles.
  */
 describe('Role-Based Access Control (RBAC) Permissions Matrix', () => {
   interface UserContext {
@@ -159,10 +170,11 @@ describe('Role-Based Access Control (RBAC) Permissions Matrix', () => {
   // Audit Logs RLS
   const canSelectAuditLogs = (ctx: UserContext) => is_admin(ctx);
 
-  // Test Entities
+  // Test Actors
   const unauthenticated: UserContext = { uid: null, role: null };
   const studentA: UserContext = { uid: 'usr-student-a', role: 'student' };
   const studentB: UserContext = { uid: 'usr-student-b', role: 'student' };
+  const facultyMember: UserContext = { uid: 'usr-prof-smith', role: 'faculty' };
   const labAssistant: UserContext = { uid: 'usr-lab-asst', role: 'lab_assistant' };
   const admin: UserContext = { uid: 'usr-admin-01', role: 'admin' };
 
@@ -234,6 +246,45 @@ describe('Role-Based Access Control (RBAC) Permissions Matrix', () => {
     });
   });
 
+  describe('Faculty Permissions & Restrictions (Explicit Governance)', () => {
+    it('allows reading catalog records and viewing inventory for course planning', () => {
+      expect(canSelectComponents(facultyMember)).toBe(true);
+    });
+
+    it('allows reading own profile but denies reading arbitrary student or admin profiles', () => {
+      expect(canSelectProfile(facultyMember, facultyMember.uid)).toBe(true);
+      expect(canSelectProfile(facultyMember, studentA.uid)).toBe(false);
+      expect(canSelectProfile(facultyMember, admin.uid)).toBe(false);
+    });
+
+    it('denies faculty changing their own role to admin or escalating others', () => {
+      expect(canUpdateProfileRole(facultyMember, 'faculty', 'admin')).toBe(false);
+      expect(canUpdateProfileRole(facultyMember, 'faculty', 'faculty')).toBe(true);
+    });
+
+    it('allows creating borrowing requests for academic/research projects in pending status', () => {
+      expect(canInsertBorrowRequest(facultyMember, facultyMember.uid, 'pending')).toBe(true);
+      expect(canSelectBorrowRequest(facultyMember, facultyMember.uid)).toBe(true);
+    });
+
+    it('denies faculty approving student borrowing requests (must be issued by lab staff)', () => {
+      expect(canApproveBorrowRequest(facultyMember)).toBe(false);
+    });
+
+    it('denies faculty updating physical stock or components directly', () => {
+      expect(canManageComponents(facultyMember)).toBe(false);
+    });
+
+    it('denies faculty inserting stock movements directly or viewing raw transactions', () => {
+      expect(canInsertTransaction(facultyMember)).toBe(false);
+      expect(canSelectTransactions(facultyMember)).toBe(false);
+    });
+
+    it('denies faculty access to administrative audit logs', () => {
+      expect(canSelectAuditLogs(facultyMember)).toBe(false);
+    });
+  });
+
   describe('Lab Assistant Permissions & Restrictions', () => {
     it('allows managing routine inventory and components stock', () => {
       expect(canSelectComponents(labAssistant)).toBe(true);
@@ -272,9 +323,11 @@ describe('Role-Based Access Control (RBAC) Permissions Matrix', () => {
       // Manage user roles and profiles
       expect(canSelectProfile(admin, studentA.uid)).toBe(true);
       expect(canSelectProfile(admin, labAssistant.uid)).toBe(true);
+      expect(canSelectProfile(admin, facultyMember.uid)).toBe(true);
       expect(canSelectProfile(admin, admin.uid)).toBe(true);
       expect(canUpdateProfileRole(admin, 'student', 'lab_assistant')).toBe(true);
       expect(canUpdateProfileRole(admin, 'student', 'admin')).toBe(true);
+      expect(canUpdateProfileRole(admin, 'student', 'faculty')).toBe(true);
 
       // Manage inventory
       expect(canSelectComponents(admin)).toBe(true);
@@ -288,6 +341,45 @@ describe('Role-Based Access Control (RBAC) Permissions Matrix', () => {
       expect(canSelectTransactions(admin)).toBe(true);
       expect(canInsertTransaction(admin)).toBe(true);
       expect(canSelectAuditLogs(admin)).toBe(true);
+    });
+  });
+
+  describe('First-Administrator Bootstrap Logic & Invariants', () => {
+    const simulateBootstrap = (
+      callerIsServiceRole: boolean,
+      currentAdminCount: number,
+      targetUserExists: boolean
+    ) => {
+      // 1. Only service_role / superuser can invoke
+      if (!callerIsServiceRole) {
+        throw new Error('Permission Denied: Only service_role can execute bootstrap_initial_admin');
+      }
+      // 2. Only if zero admins exist
+      if (currentAdminCount > 0) {
+        throw new Error('Bootstrap Violation: Initial administrator already exists');
+      }
+      // 3. Target user must exist
+      if (!targetUserExists) {
+        throw new Error('Bootstrap Violation: Target user does not exist');
+      }
+      return true;
+    };
+
+    it('allows service_role to bootstrap the first administrator when 0 admins exist', () => {
+      expect(simulateBootstrap(true, 0, true)).toBe(true);
+    });
+
+    it('denies bootstrap if an administrator already exists', () => {
+      expect(() => simulateBootstrap(true, 1, true)).toThrow(/Initial administrator already exists/i);
+      expect(() => simulateBootstrap(true, 2, true)).toThrow(/Initial administrator already exists/i);
+    });
+
+    it('denies bootstrap if target user has not registered yet', () => {
+      expect(() => simulateBootstrap(true, 0, false)).toThrow(/Target user does not exist/i);
+    });
+
+    it('denies unauthenticated or regular users from invoking the bootstrap function', () => {
+      expect(() => simulateBootstrap(false, 0, true)).toThrow(/Permission Denied/i);
     });
   });
 });
