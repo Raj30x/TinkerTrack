@@ -1,10 +1,5 @@
 export * from './database.types';
-
-export type ComponentStockStatus =
-  | 'available'
-  | 'low_stock'
-  | 'out_of_stock'
-  | 'discontinued';
+export * from './inventory';
 
 export type BorrowRequestStatus =
   | 'pending'
