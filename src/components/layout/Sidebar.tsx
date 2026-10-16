@@ -9,14 +9,20 @@ import {
   FlaskConical,
   Database,
   ExternalLink,
+  Shield,
+  LogOut,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { useAuth } from '@/hooks/useAuth';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 interface NavItem {
   name: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
+  roleRequirement?: 'admin' | 'staff';
 }
 
 const navItems: NavItem[] = [
@@ -39,11 +45,13 @@ const navItems: NavItem[] = [
     name: 'User Management',
     href: '/users',
     icon: Users,
+    roleRequirement: 'admin',
   },
   {
     name: 'Reports & Audit',
     href: '/reports',
     icon: FileBarChart,
+    roleRequirement: 'staff',
   },
 ];
 
@@ -53,6 +61,8 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
+  const { isAuthenticated, signOut } = useAuth();
+
   return (
     <>
       {/* Mobile backdrop */}
@@ -124,21 +134,51 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               onClick={onClose}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                  'flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors',
                   isActive
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
                 )
               }
             >
-              <item.icon className="h-4 w-4 shrink-0" />
-              <span>{item.name}</span>
+              <div className="flex items-center gap-3">
+                <item.icon className="h-4 w-4 shrink-0" />
+                <span>{item.name}</span>
+              </div>
+              {item.roleRequirement === 'admin' && (
+                <Badge
+                  variant="outline"
+                  className="text-[9px] uppercase font-mono px-1 py-0 border-border text-muted-foreground"
+                >
+                  <Shield className="mr-0.5 h-2.5 w-2.5 inline" /> Admin
+                </Badge>
+              )}
+              {item.roleRequirement === 'staff' && (
+                <Badge
+                  variant="outline"
+                  className="text-[9px] uppercase font-mono px-1 py-0 border-border text-muted-foreground"
+                >
+                  Staff
+                </Badge>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        {/* Footer info */}
-        <div className="border-t border-border p-3.5 bg-muted/20">
+        {/* Footer info & Auth control */}
+        <div className="border-t border-border p-3.5 bg-muted/20 space-y-2">
+          {isAuthenticated && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => signOut()}
+              className="w-full text-xs justify-start text-muted-foreground hover:text-destructive"
+            >
+              <LogOut className="mr-2 h-3.5 w-3.5" />
+              Sign Out
+            </Button>
+          )}
+
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
             <span>TinkerTrack v0.1.0</span>
             <a
@@ -155,3 +195,5 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     </>
   );
 };
+
+export default Sidebar;
