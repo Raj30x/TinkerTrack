@@ -1,0 +1,136 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import App from '@/app/App';
+import { AppProviders } from '@/app/providers';
+import { routes } from '@/app/router';
+import { supabase } from '@/lib/supabase';
+
+// Mock Supabase authentication session for application shell tests
+vi.mock('@/lib/supabase', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/supabase')>();
+  const mockSession = {
+    user: {
+      id: 'usr-admin-test',
+      email: 'admin@university.edu',
+      user_metadata: {
+        full_name: 'Dr. Lab Director',
+        role: 'admin',
+      },
+      created_at: '2026-01-01T00:00:00Z',
+    },
+  };
+
+  return {
+    ...actual,
+    isSupabaseConfigured: true,
+    supabase: {
+      ...actual.supabase,
+      auth: {
+        getSession: vi.fn().mockResolvedValue({
+          data: { session: mockSession },
+          error: null,
+        }),
+        onAuthStateChange: vi.fn().mockReturnValue({
+          data: { subscription: { unsubscribe: vi.fn() } },
+        }),
+        signInWithPassword: vi.fn(),
+        signUp: vi.fn(),
+        signOut: vi.fn().mockResolvedValue({ error: null }),
+        resetPasswordForEmail: vi.fn(),
+        updateUser: vi.fn(),
+      },
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: {
+                id: 'usr-admin-test',
+                email: 'admin@university.edu',
+                full_name: 'Dr. Lab Director',
+                role: 'admin',
+                department: 'Electrical Engineering',
+                student_or_staff_id: 'FAC-2026-001',
+                phone: null,
+                created_at: '2026-01-01T00:00:00Z',
+                updated_at: '2026-01-01T00:00:00Z',
+              },
+              error: null,
+            }),
+          }),
+          order: vi.fn().mockResolvedValue({
+            data: [],
+            error: null,
+          }),
+        }),
+      }),
+    },
+  };
+});
+
+describe('TinkerTrack Application Shell', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders institutional branding, navigation, and overview header when authenticated', async () => {
+    render(<App />);
+
+    // Wait for auth initialization and application shell to mount
+    await waitFor(() => {
+      expect(screen.getAllByText('TinkerTrack').length).toBeGreaterThan(0);
+      expect(screen.getByText('Electronics Inventory')).toBeInTheDocument();
+    });
+
+    // Core navigation items in sidebar
+    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    expect(screen.getAllByText('Component Inventory').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Borrowing Requests').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('User Management').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Reports & Audit').length).toBeGreaterThan(0);
+
+    // Heading on dashboard
+    await waitFor(() => {
+      expect(screen.getByText('Electronics Lab Overview')).toBeInTheDocument();
+    });
+  });
+
+  it('redirects from /requests to /borrowing seamlessly for authenticated sessions', async () => {
+    const memoryRouter = createMemoryRouter(routes, {
+      initialEntries: ['/requests'],
+    });
+
+    render(
+      <AppProviders>
+        <RouterProvider router={memoryRouter} />
+      </AppProviders>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Borrowing Operations Module')).toBeInTheDocument();
+    });
+  });
+
+  it('redirects unauthenticated access attempt to the institutional login screen', async () => {
+    // Temporarily mock getSession returning null
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+      data: { session: null },
+      error: null,
+    });
+
+    const memoryRouter = createMemoryRouter(routes, {
+      initialEntries: ['/inventory'],
+    });
+
+    render(
+      <AppProviders>
+        <RouterProvider router={memoryRouter} />
+      </AppProviders>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Sign In to Your Account')).toBeInTheDocument();
+      expect(screen.getByText('Institutional Email')).toBeInTheDocument();
+    });
+  });
+});
