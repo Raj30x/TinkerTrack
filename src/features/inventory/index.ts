@@ -1,5 +1,11 @@
 /**
- * Inventory Feature Module
- * Will handle component catalogs, SKU indexing, storage bin assignments, and stock audits.
+ * TinkerTrack Component Catalog & Inventory Management Feature Module
  */
-export const INVENTORY_FEATURE = 'inventory';
+export * from './ComponentCatalog';
+export * from './ComponentTable';
+export * from './ComponentDetailDialog';
+export * from './ComponentFormDialog';
+export * from './StockReceiptDialog';
+export * from './StockAdjustmentDialog';
+export * from './DeactivateConfirmDialog';
+export * from './LowStockSummary';

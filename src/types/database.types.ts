@@ -429,5 +429,46 @@ export interface Database {
         };
       };
     };
+    Functions: {
+      is_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_lab_assistant: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_faculty: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_staff: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      current_user_role: {
+        Args: Record<PropertyKey, never>;
+        Returns: UserRole;
+      };
+      record_stock_receipt: {
+        Args: {
+          p_component_id: string;
+          p_quantity: number;
+          p_reference?: string | null;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      adjust_stock: {
+        Args: {
+          p_component_id: string;
+          p_adjustment_quantity: number;
+          p_reason: string;
+          p_notes?: string | null;
+          p_transaction_type?: string;
+        };
+        Returns: Json;
+      };
+    };
   };
 }
