@@ -15,7 +15,7 @@ export interface AuthContextType {
   isLabAssistant: boolean;
   isStaff: boolean;
   isStudent: boolean;
-  signIn: (values: LoginFormValues) => Promise<void>;
+  signIn: (values: LoginFormValues, expectedRole?: UserRole) => Promise<void>;
   signUp: (values: RegisterFormValues) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;

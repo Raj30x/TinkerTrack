@@ -58,3 +58,19 @@ export const profileUpdateSchema = z.object({
 
 export type ProfileUpdateFormValues = z.infer<typeof profileUpdateSchema>;
 
+export const studentRegisterSchema = registerSchema;
+export type StudentRegisterFormValues = RegisterFormValues;
+
+export const accessRequestSchema = z.object({
+  full_name: z.string().min(2, 'Full name is required').max(100),
+  email: z.string().email('Please enter a valid institutional email address'),
+  requested_role: z.enum(['faculty', 'lab_assistant'], {
+    errorMap: () => ({ message: 'Please select an authorized role' }),
+  }),
+  department: z.string().min(2, 'Department is required').max(100),
+  staff_or_employee_id: z.string().min(2, 'Faculty/Staff ID is required').max(50),
+  reason: z.string().min(10, 'Please provide at least 10 characters justifying your laboratory access request').max(500),
+});
+
+export type AccessRequestFormValues = z.infer<typeof accessRequestSchema>;
+

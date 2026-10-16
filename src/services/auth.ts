@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import type { Profile, UserRole } from '@/types';
-import type { LoginFormValues, RegisterFormValues, ProfileUpdateFormValues } from '@/schemas/auth';
+import type { LoginFormValues, RegisterFormValues, ProfileUpdateFormValues, AccessRequestFormValues } from '@/schemas/auth';
 
 export interface AuthResponse<T = unknown> {
   data: T | null;
@@ -33,6 +33,58 @@ export const authService = {
   },
 
   /**
+   * Authenticate and verify role matches the targeted portal.
+   * If role does not match, user is immediately signed out and an error is raised.
+   */
+  async signInWithRoleCheck(values: LoginFormValues, targetRole?: UserRole) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase client is not configured. Please set environment variables.');
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: values.email,
+      password: values.password,
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    if (!data.user) {
+      throw new Error('Authentication succeeded but user identity is missing.');
+    }
+
+    // Fetch authoritative database profile
+    let profile = await this.fetchProfile(data.user.id);
+    if (!profile) {
+      profile = await this.ensureProfile(data.user);
+    }
+
+    if (!profile) {
+      await this.signOut();
+      throw new Error('Institutional user profile not found. Please contact the laboratory administrator.');
+    }
+
+    if (targetRole && profile.role !== targetRole) {
+      // Immediate termination of session on role mismatch
+      await this.signOut();
+      const formatRole = (r: UserRole) => {
+        switch (r) {
+          case 'admin': return 'Administrator';
+          case 'lab_assistant': return 'Lab Assistant';
+          case 'faculty': return 'Faculty';
+          case 'student': return 'Student';
+        }
+      };
+      throw new Error(
+        `Role Mismatch: Your account possesses "${formatRole(profile.role)}" privileges. Please use the ${formatRole(profile.role)} Portal.`
+      );
+    }
+
+    return { ...data, profile };
+  },
+
+  /**
    * Register a new user account.
    * By institutional policy and database constraints, new accounts are strictly defaulted to 'student'.
    */
@@ -55,6 +107,11 @@ export const authService = {
     });
 
     if (error) {
+      if (error.message.includes('Database error saving new user')) {
+        throw new Error(
+          'Institutional registration error: could not automatically provision profile. Please verify your details or contact your lab administrator.'
+        );
+      }
       throw error;
     }
 
@@ -233,6 +290,94 @@ export const authService = {
     }
 
     return data as Profile;
+  },
+
+  /**
+   * Submit access request for Faculty or Lab Assistant roles.
+   * Queued as 'pending' for administrator review.
+   */
+  async submitAccessRequest(values: AccessRequestFormValues) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase client is not configured.');
+    }
+
+    const { data, error } = await supabase
+      .from('access_requests')
+      .insert({
+        full_name: values.full_name,
+        email: values.email,
+        requested_role: values.requested_role,
+        department: values.department || null,
+        staff_or_employee_id: values.staff_or_employee_id || null,
+        reason: values.reason,
+        status: 'pending',
+      })
+      .select()
+      .single();
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  },
+
+  /**
+   * Retrieve access requests (administrator only).
+   */
+  async fetchAccessRequests() {
+    if (!isSupabaseConfigured) return [];
+
+    const { data, error } = await supabase
+      .from('access_requests')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw error;
+    }
+
+    return data || [];
+  },
+
+  /**
+   * Approve an access request and upgrade user role (administrator only).
+   */
+  async approveAccessRequest(requestId: string, adminNotes?: string) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase client is not configured.');
+    }
+
+    const { data, error } = await supabase.rpc('approve_access_request', {
+      p_request_id: requestId,
+      p_admin_notes: adminNotes || null,
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
+  },
+
+  /**
+   * Reject an access request (administrator only).
+   */
+  async rejectAccessRequest(requestId: string, adminNotes?: string) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase client is not configured.');
+    }
+
+    const { data, error } = await supabase.rpc('reject_access_request', {
+      p_request_id: requestId,
+      p_admin_notes: adminNotes || null,
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    return data;
   },
 };
 
