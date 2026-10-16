@@ -44,3 +44,19 @@ export interface LabInventoryMetrics {
   overdueReturnsCount: number;
   totalTransactionsToday: number;
 }
+
+export interface AccessRequest {
+  id: string;
+  full_name: string;
+  email: string;
+  requested_role: 'faculty' | 'lab_assistant';
+  department: string | null;
+  staff_or_employee_id: string | null;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  admin_notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
