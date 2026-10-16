@@ -1,0 +1,362 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { LoginPage } from '@/pages/auth/LoginPage';
+import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { AuthContext, type AuthContextType } from '@/features/auth/context';
+import type { UserProfile, UserRole } from '@/types';
+
+// Mock Sonner toaster
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+  },
+}));
+
+function createMockAuthContext(overrides: Partial<AuthContextType> = {}): AuthContextType {
+  const defaultUser: UserProfile = {
+    id: 'usr-student-01',
+    email: 'student@university.edu',
+    full_name: 'Jane Student',
+    role: 'student',
+    department: 'Electrical Engineering',
+    student_id: 'STU-2026-001',
+    phone: null,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  };
+
+  const defaultRole: UserRole = overrides.role || overrides.user?.role || defaultUser.role;
+
+  return {
+    session: null,
+    user: defaultUser,
+    profile: null,
+    role: defaultRole,
+    isAuthenticated: false,
+    isLoading: false,
+    isConfigured: true,
+    isAdmin: defaultRole === 'admin',
+    isLabAssistant: defaultRole === 'lab_assistant',
+    isStaff: defaultRole === 'admin' || defaultRole === 'lab_assistant' || defaultRole === 'faculty',
+    isStudent: defaultRole === 'student',
+    signIn: vi.fn(),
+    signUp: vi.fn(),
+    signOut: vi.fn(),
+    resetPassword: vi.fn(),
+    updatePassword: vi.fn(),
+    refreshProfile: vi.fn(),
+    ...overrides,
+  };
+}
+
+describe('Frontend Authentication Components', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe('LoginPage', () => {
+    it('renders email, password inputs, submit button, and unmask toggle', () => {
+      const authCtx = createMockAuthContext();
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <LoginPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      expect(screen.getByText('Sign In to Your Account')).toBeInTheDocument();
+      expect(screen.getByLabelText(/institutional email/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /sign in to tinkertrack/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /show password/i })).toBeInTheDocument();
+    });
+
+    it('toggles password unmasking accessibility state', async () => {
+      const user = userEvent.setup();
+      const authCtx = createMockAuthContext();
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <LoginPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      const passwordInput = screen.getByLabelText(/^password/i);
+      const toggleButton = screen.getByRole('button', { name: /show password/i });
+
+      expect(passwordInput).toHaveAttribute('type', 'password');
+      expect(toggleButton).toHaveAttribute('aria-pressed', 'false');
+
+      await user.click(toggleButton);
+
+      expect(passwordInput).toHaveAttribute('type', 'text');
+      expect(toggleButton).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('validates email format and displays error message', async () => {
+      const user = userEvent.setup();
+      const authCtx = createMockAuthContext();
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <LoginPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      await user.type(screen.getByLabelText(/institutional email/i), 'not-an-email');
+      await user.type(screen.getByLabelText(/^password/i), '123456');
+      await user.click(screen.getByRole('button', { name: /sign in to tinkertrack/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/valid institutional email address/i)).toBeInTheDocument();
+      });
+      expect(authCtx.signIn).not.toHaveBeenCalled();
+    });
+
+    it('submits valid credentials through auth context', async () => {
+      const user = userEvent.setup();
+      const authCtx = createMockAuthContext();
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <LoginPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      await user.type(screen.getByLabelText(/institutional email/i), 'student@university.edu');
+      await user.type(screen.getByLabelText(/^password/i), 'Secret123!');
+      await user.click(screen.getByRole('button', { name: /sign in to tinkertrack/i }));
+
+      await waitFor(() => {
+        expect(authCtx.signIn).toHaveBeenCalledWith({
+          email: 'student@university.edu',
+          password: 'Secret123!',
+        });
+      });
+    });
+  });
+
+  describe('RegisterPage', () => {
+    it('strictly omits role selection field and presents student role notice', () => {
+      const authCtx = createMockAuthContext();
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <RegisterPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      // Verify no role dropdown or selection exists
+      expect(screen.queryByLabelText(/role/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: /role/i })).not.toBeInTheDocument();
+
+      // Verify explicit student tier indicator and policy notice
+      expect(screen.getByText('Student Tier')).toBeInTheDocument();
+      expect(screen.getByText(/New registrations automatically receive Student privileges/i)).toBeInTheDocument();
+    });
+
+    it('validates password mismatch on registration', async () => {
+      const user = userEvent.setup();
+      const authCtx = createMockAuthContext();
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <RegisterPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      await user.type(screen.getByLabelText(/full name/i), 'Ada Lovelace');
+      await user.type(screen.getByLabelText(/institutional email/i), 'ada@university.edu');
+      await user.type(screen.getByLabelText(/^password/i), 'Password123!');
+      await user.type(screen.getByLabelText(/confirm password/i), 'Mismatch999!');
+      await user.click(screen.getByRole('button', { name: /create student account/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/passwords do not match/i)).toBeInTheDocument();
+      });
+      expect(authCtx.signUp).not.toHaveBeenCalled();
+    });
+
+    it('submits valid registration without role injection', async () => {
+      const user = userEvent.setup();
+      const authCtx = createMockAuthContext();
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <RegisterPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      await user.type(screen.getByLabelText(/full name/i), 'Ada Lovelace');
+      await user.type(screen.getByLabelText(/institutional email/i), 'ada@university.edu');
+      await user.type(screen.getByLabelText(/student id/i), 'STU-2026-999');
+      await user.type(screen.getByLabelText(/department/i), 'Computer Engineering');
+      await user.type(screen.getByLabelText(/^password/i), 'Password123!');
+      await user.type(screen.getByLabelText(/confirm password/i), 'Password123!');
+      await user.click(screen.getByRole('button', { name: /create student account/i }));
+
+      await waitFor(() => {
+        expect(authCtx.signUp).toHaveBeenCalledWith({
+          full_name: 'Ada Lovelace',
+          email: 'ada@university.edu',
+          student_id: 'STU-2026-999',
+          department: 'Computer Engineering',
+          password: 'Password123!',
+          confirmPassword: 'Password123!',
+        });
+      });
+    });
+  });
+
+  describe('ForgotPasswordPage and ResetPasswordPage', () => {
+    it('dispatches password reset request', async () => {
+      const user = userEvent.setup();
+      const authCtx = createMockAuthContext();
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <ForgotPasswordPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      await user.type(screen.getByLabelText(/institutional email/i), 'user@university.edu');
+      await user.click(screen.getByRole('button', { name: /send recovery instructions/i }));
+
+      await waitFor(() => {
+        expect(authCtx.resetPassword).toHaveBeenCalledWith('user@university.edu');
+        expect(screen.getByText('Recovery Link Dispatched')).toBeInTheDocument();
+      });
+    });
+
+    it('updates password when submitted on ResetPasswordPage', async () => {
+      const user = userEvent.setup();
+      const authCtx = createMockAuthContext();
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <ResetPasswordPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      await user.type(screen.getByLabelText(/^new password/i), 'NewPassword123!');
+      await user.type(screen.getByLabelText(/confirm new password/i), 'NewPassword123!');
+      await user.click(screen.getByRole('button', { name: /update password/i }));
+
+      await waitFor(() => {
+        expect(authCtx.updatePassword).toHaveBeenCalledWith('NewPassword123!');
+        expect(screen.getByText('Password Successfully Updated')).toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('ProtectedRoute Authorization Enforcement', () => {
+    it('displays loading state while resolving authentication', () => {
+      const authCtx = createMockAuthContext({ isLoading: true });
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <ProtectedRoute>
+              <div>Protected Content</div>
+            </ProtectedRoute>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      expect(screen.getByTestId('auth-loading-state')).toBeInTheDocument();
+      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
+    });
+
+    it('redirects unauthenticated users to /login', () => {
+      const authCtx = createMockAuthContext({ isAuthenticated: false });
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter initialEntries={['/dashboard']}>
+            <Routes>
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <div>Protected Content</div>
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/login" element={<div>Login Page Target</div>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      expect(screen.getByText('Login Page Target')).toBeInTheDocument();
+      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
+    });
+
+    it('displays access denied card if role does not meet allowedRoles requirement', () => {
+      const authCtx = createMockAuthContext({
+        isAuthenticated: true,
+        role: 'student',
+      });
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <ProtectedRoute allowedRoles={['admin']}>
+              <div>Admin Only Management</div>
+            </ProtectedRoute>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      expect(screen.getByText('Restricted Laboratory Access')).toBeInTheDocument();
+      expect(screen.getByText(/Your assigned role:/i)).toBeInTheDocument();
+      expect(screen.queryByText('Admin Only Management')).not.toBeInTheDocument();
+    });
+
+    it('renders protected child component when role satisfies requirement', () => {
+      const authCtx = createMockAuthContext({
+        isAuthenticated: true,
+        role: 'admin',
+        isAdmin: true,
+      });
+
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter>
+            <ProtectedRoute allowedRoles={['admin']}>
+              <div>Admin Only Management</div>
+            </ProtectedRoute>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+
+      expect(screen.getByText('Admin Only Management')).toBeInTheDocument();
+      expect(screen.queryByText('Restricted Laboratory Access')).not.toBeInTheDocument();
+    });
+  });
+});
