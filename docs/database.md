@@ -9,15 +9,18 @@ TinkerTrack's database is engineered on PostgreSQL 15+ hosted on the Supabase pl
    - Physical stock cannot drop below zero (`quantity_on_hand >= 0`).
    - Reserved stock cannot be negative (`quantity_reserved >= 0`).
    - Reserved stock cannot exceed physical stock (`quantity_reserved <= quantity_on_hand`).
-   - Borrow request item quantity flow is mathematically bounded: `returned <= issued <= approved <= requested`.
+   - Available stock is mathematically consistent: `available_quantity = quantity_on_hand - quantity_reserved`.
+   - Borrow request item quantity flow is bounded: `returned <= issued <= approved <= requested`.
 2. **Anti-Privilege Escalation Triggers**:
-   - PostgreSQL `BEFORE INSERT OR UPDATE` trigger prevents non-administrators from assigning `admin` or `lab_assistant` roles to themselves during self-registration or profile updates.
+   - PostgreSQL `BEFORE INSERT OR UPDATE` trigger prevents non-administrators from assigning `admin`, `lab_assistant`, or `faculty` roles to themselves during self-registration or profile updates.
 3. **Sequential Auditable Identifiers**:
-   - Human-readable sequential numbers (`REQ-YYYY-XXXXX` for borrow requests and `TXN-YYYY-XXXXX` for inventory transactions) generated atomically server-side.
+   - Human-readable sequential numbers (`REQ-YYYY-XXXXX` for borrow requests and `TXN-YYYY-XXXXX` for inventory transactions) generated atomically server-side via triggers.
 4. **Automated `updated_at` Maintenance**:
    - Reusable `BEFORE UPDATE` triggers maintain exact UTC update timestamps across all mutable tables without relying on client input.
 5. **Row Level Security (RLS)**:
    - Every exposed table has RLS enabled with explicit least-privilege security policies.
+6. **Search Path Hardening**:
+   - All `SECURITY DEFINER` stored procedures use `SET search_path = ''` to protect against search path hijacking attacks.
 
 ---
 
@@ -82,6 +85,7 @@ erDiagram
         text unit_of_measurement
         int quantity_on_hand
         int quantity_reserved
+        int available_quantity
         int min_threshold
         text storage_location
         uuid storage_location_id FK
@@ -105,6 +109,7 @@ erDiagram
         uuid reviewed_by FK
         timestamptz reviewed_at
         text review_notes
+        timestamptz actual_return_date
         timestamptz created_at
         timestamptz updated_at
     }
@@ -171,7 +176,7 @@ erDiagram
 | Column | Type | Constraints | Description |
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | `PK`, `DEFAULT gen_random_uuid()` | Unique component identifier |
-| `sku` | `TEXT` | `NOT NULL`, Case-insensitive unique index | Institutional SKU (e.g., `RES-10K-025W`) |
+| `sku` | `TEXT` | `NOT NULL`, Case-insensitive unique index | Institutional SKU (e.g., `RES-10K-0805`) |
 | `name` | `TEXT` | `NOT NULL` | Component title |
 | `category_id` | `UUID` | `NULLABLE`, `REFERENCES categories(id)` | Associated category reference |
 | `manufacturer` | `TEXT` | `NULLABLE` | Original hardware manufacturer |
@@ -181,6 +186,7 @@ erDiagram
 | `unit_of_measurement` | `TEXT` | `NOT NULL`, `DEFAULT 'pcs'` | Counting unit (pcs, meters, grams) |
 | `quantity_on_hand` | `INTEGER` | `NOT NULL`, `DEFAULT 0`, `CHECK (>= 0)` | Physical stock present in laboratory |
 | `quantity_reserved`| `INTEGER` | `NOT NULL`, `DEFAULT 0`, `CHECK (>= 0)` | Stock allocated to approved borrow requests |
+| `available_quantity`| `INTEGER` | `NOT NULL`, `DEFAULT 0`, `CHECK (>= 0)` | Computed: `quantity_on_hand - quantity_reserved` |
 | `min_threshold` | `INTEGER` | `NOT NULL`, `DEFAULT 5` | Reorder alert trigger quantity |
 | `storage_location` | `TEXT` | `NULLABLE` | Textual coordinates (Cabinet / Shelf / Bin) |
 | `storage_location_id` | `UUID` | `NULLABLE`, `REFERENCES storage_locations(id)` | Normalized storage location reference |
@@ -196,15 +202,16 @@ erDiagram
 | :--- | :--- | :--- | :--- |
 | `id` | `UUID` | `PK`, `DEFAULT gen_random_uuid()` | Unique request identifier |
 | `request_number` | `TEXT` | `NOT NULL`, `UNIQUE` | Sequential identifier (`REQ-YYYY-XXXXX`) |
-| `user_id` | `UUID` | `NOT NULL`, `REFERENCES profiles(id)` | Student or researcher requesting loan |
+| `user_id` | `UUID` | `NOT NULL`, `REFERENCES profiles(id)` | User requesting loan |
 | `purpose` | `TEXT` | `NOT NULL` | Project or academic experimentation justification |
 | `project_name` | `TEXT` | `NULLABLE` | Academic or research project name |
-| `course_code` | `TEXT` | `NULLABLE` | Academic course identifier (e.g., ECE-499) |
+| `course_code` | `TEXT` | `NULLABLE` | Academic course identifier (e.g., ELEC-4902) |
 | `required_date` | `TIMESTAMPTZ` | `NOT NULL` | Date by which hardware must be returned |
 | `status` | `borrow_status` | `NOT NULL`, `DEFAULT 'pending'` | Workflow state |
 | `reviewed_by` | `UUID` | `NULLABLE`, `REFERENCES profiles(id)` | Staff member who reviewed request |
 | `reviewed_at` | `TIMESTAMPTZ` | `NULLABLE` | Timestamp of approval/rejection |
 | `review_notes` | `TEXT` | `NULLABLE` | Staff justification or conditions |
+| `actual_return_date` | `TIMESTAMPTZ` | `NULLABLE` | Timestamp when hardware was returned |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT utc(now())` | Submission timestamp |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT utc(now())` | Status change timestamp |
 
@@ -214,7 +221,7 @@ erDiagram
 | `id` | `UUID` | `PK`, `DEFAULT gen_random_uuid()` | Item line identifier |
 | `request_id` | `UUID` | `NOT NULL`, `REFERENCES borrow_requests(id) ON DELETE CASCADE` | Parent borrow request |
 | `component_id` | `UUID` | `NOT NULL`, `REFERENCES components(id) ON DELETE RESTRICT` | Requested electronic component |
-| `quantity_requested` | `INTEGER` | `NOT NULL`, `CHECK (> 0)` | Quantity submitted by student |
+| `quantity_requested` | `INTEGER` | `NOT NULL`, `CHECK (> 0)` | Quantity submitted by user |
 | `quantity_approved` | `INTEGER` | `NOT NULL`, `DEFAULT 0`, `CHECK (approved <= requested)` | Authorized quantity |
 | `quantity_issued` | `INTEGER` | `NOT NULL`, `DEFAULT 0`, `CHECK (issued <= approved)` | Physically dispensed quantity |
 | `quantity_returned` | `INTEGER` | `NOT NULL`, `DEFAULT 0`, `CHECK (returned <= issued)` | Physically checked-in quantity |
@@ -230,7 +237,7 @@ erDiagram
 | `transaction_number` | `TEXT` | `NOT NULL`, `UNIQUE` | Sequential identifier (`TXN-YYYY-XXXXX`) |
 | `component_id` | `UUID` | `NOT NULL`, `REFERENCES components(id)` | Subject component |
 | `user_id` | `UUID` | `NOT NULL`, `REFERENCES profiles(id)` | Acting operator / staff member |
-| `transaction_type` | `transaction_type` | `NOT NULL` | Movement classification (`stock_in`, `borrow_issued`, etc.) |
+| `transaction_type` | `transaction_type` | `NOT NULL` | Movement classification (`stock_in`, `borrow_issued`, `borrow_returned`, `audit_adjustment`, etc.) |
 | `quantity_delta` | `INTEGER` | `NOT NULL`, `CHECK (quantity_delta != 0)` | Signed quantity change (+ or -) |
 | `quantity` | `INTEGER` | `NOT NULL`, `CHECK (> 0)` | Absolute quantity moved |
 | `previous_quantity` | `INTEGER` | `NOT NULL`, `CHECK (>= 0)` | Stock level before transaction |
@@ -245,25 +252,52 @@ erDiagram
 
 ```
               ┌─────────────┐
-              │   pending   │ (Student submits request)
+              │   pending   │ (User submits request)
               └──────┬──────┘
                      │
-         ┌───────────┴───────────┐
-         ▼                       ▼
-  ┌─────────────┐         ┌─────────────┐
-  │  approved   │         │  rejected   │
-  └──────┬──────┘         └─────────────┘
-         │ (Staff reserves stock)
-         ▼
-  ┌─────────────┐
-  │   issued    │ (Hardware handed over, stock deducted)
-  └──────┬──────┘
-         │
-         ▼
-  ┌─────────────┐
-  │  returned   │ (Hardware restored to available stock)
-  └─────────────┘
+          ┌──────────┼──────────┐
+          ▼          ▼          ▼
+   ┌─────────────┐   │   ┌─────────────┐
+   │  approved   │   │   │  cancelled  │ (User cancels before review)
+   └──────┬──────┘   │   └─────────────┘
+          │          ▼
+          │   ┌─────────────┐
+          │   │  rejected   │ (Staff rejects pending request)
+          │   └─────────────┘
+          │
+          ├─────────────────────┐
+          ▼                     ▼
+   ┌─────────────┐       ┌─────────────┐
+   │   issued    │       │  rejected   │ (Staff rejects approved request:
+   └──────┬──────┘       └─────────────┘  releases reserved stock)
+          │
+          ├─────────────────────┐
+          ▼                     ▼
+   ┌────────────────────┐┌─────────────┐
+   │ partially_returned ││  returned   │ (All items returned to active stock)
+   └──────────┬─────────┘└─────────────┘
+              │
+              ▼
+       ┌─────────────┐
+       │  returned   │ (Final item returned)
+       └─────────────┘
 ```
+
+### Valid Transition Matrix
+
+| From Status | Allowed Next Statuses | Operation | Stock Effect |
+|---|---|---|---|
+| `pending` | `approved` | `approve_borrow_request` | `available -= qty`, `reserved += qty` |
+| `pending` | `rejected` | `reject_borrow_request` | None |
+| `pending` | `cancelled` | Client update (owner) | None |
+| `approved` | `issued` | `issue_borrow_request` | `on_hand -= qty`, `reserved -= qty` |
+| `approved` | `rejected` | `reject_borrow_request` | `available += qty`, `reserved -= qty` (released) |
+| `issued` | `returned` | `return_borrow_request` | `on_hand += qty`, `available += qty` |
+| `issued` | `partially_returned` | `partial_return_borrow_request` | `on_hand += return_qty`, `available += return_qty` |
+| `partially_returned` | `returned` | `return_borrow_request` / `partial_return` | Restores remaining items |
+| `returned` | *None* (Terminal) | — | — |
+| `rejected` | *None* (Terminal) | — | — |
+| `cancelled` | *None* (Terminal) | — | — |
 
 ---
 
@@ -275,9 +309,9 @@ erDiagram
 | `categories` | Authenticated users | Staff (`admin`, `lab_assistant`) | Staff | Staff |
 | `storage_locations` | Authenticated users | Staff | Staff | Staff |
 | `components` | Authenticated users | Staff | Staff | Staff |
-| `borrow_requests` | Own records / Staff & Faculty | Student (own `user_id`) | Staff & Faculty | Denied |
-| `borrow_request_items`| Own records / Staff & Faculty | Student (own request) | Staff & Faculty | Denied |
-| `inventory_transactions` | Staff & Faculty | Staff | Denied (Immutable) | Denied (Immutable) |
+| `borrow_requests` | Own records / Staff | Authenticated (own `user_id`, pending only) | Staff (review) / Owner (cancel pending) | Denied |
+| `borrow_request_items`| Own records / Staff | Authenticated (own request, pending only) | Staff | Denied |
+| `inventory_transactions` | Staff (`admin`, `lab_assistant`) | Staff (`admin`, `lab_assistant`) | Denied (Immutable) | Denied (Immutable) |
 | `audit_logs` | Admin only | System / Trigger only | Denied (Immutable) | Denied (Immutable) |
 
 ---
@@ -289,18 +323,20 @@ The schema is 100% reproducible through version-controlled SQL migrations:
 1. `supabase/migrations/20261015000000_initial_schema.sql` (Initial core tables & procedures)
 2. `supabase/migrations/20261015010000_phase2_database_schema.sql` (Normalized profiles, strict constraints, updated_at triggers, anti-escalation security, RLS)
 3. `supabase/migrations/20261015020000_seed_components.sql` (Authentic development inventory across 7 electronic categories)
-4. `supabase/seed.sql` (Standard Supabase CLI seed script)
+4. `supabase/migrations/20261016000000_phase3_auth_and_authorization.sql` (Auth triggers, RBAC hardening, bootstrap admin)
+5. `supabase/migrations/20261016010000_phase4_inventory_management.sql` (Stock receipt & adjustment stored procedures, search indexes)
+6. `supabase/migrations/20261016020000_phase6_borrowing_workflow.sql` (Borrowing lifecycle: approve, issue, return, reject, partial return RPCs)
 
 ### Validation Commands:
 ```bash
-# Apply migrations and reset local database (when Supabase CLI is connected)
-npx supabase db reset
-
 # Verify TypeScript type compilation against updated schema
 npm run typecheck
 
-# Execute unit and schema validation suites
-npm test
+# Execute unit and integration test suites
+npm run test
+
+# Verify code formatting and linting standards
+npm run lint
 
 # Verify production build compilation
 npm run build
