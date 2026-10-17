@@ -157,7 +157,7 @@ function createMockAuth(role: UserRole = 'student'): AuthContextType {
     isStaff: role === 'admin' || role === 'lab_assistant' || role === 'faculty',
     isStudent: role === 'student',
     signIn: vi.fn(), signUp: vi.fn(), signOut: vi.fn(),
-    resetPassword: vi.fn(), updatePassword: vi.fn(), refreshProfile: vi.fn(),
+    resetPassword: vi.fn(), updatePassword: vi.fn(), refreshProfile: vi.fn(), resendVerification: vi.fn(),
   };
 }
 
