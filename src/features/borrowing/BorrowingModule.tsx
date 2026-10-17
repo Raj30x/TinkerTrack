@@ -1,0 +1,491 @@
+import React, { useState, useCallback, useEffect } from 'react';
+import {
+  Plus,
+  RefreshCw,
+  AlertTriangle,
+  ClipboardList,
+  Clock,
+  CheckCircle2,
+  Archive,
+} from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { borrowingService } from '@/services/borrowing';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from 'sonner';
+import { BorrowRequestTable } from './BorrowRequestTable';
+import { NewBorrowRequestDialog } from './NewBorrowRequestDialog';
+import { RequestDetailDialog } from './RequestDetailDialog';
+import { ApproveRejectDialog } from './ApproveRejectDialog';
+import { IssueDialog } from './IssueDialog';
+import { ReturnDialog } from './ReturnDialog';
+import type {
+  BorrowRequestWithDetails,
+  BorrowRequestStatusFilter,
+  PaginatedBorrowRequests,
+} from '@/types/borrowing';
+
+// ─── Metrics strip component ──────────────────────────────────────────────────
+
+interface MetricCardProps {
+  label: string;
+  value: number;
+  icon: React.ReactNode;
+  accent?: string;
+}
+
+const MetricCard: React.FC<MetricCardProps> = ({ label, value, icon, accent = '' }) => (
+  <Card className="bg-card shadow-sm border-border">
+    <CardContent className="p-4 flex items-center justify-between">
+      <div>
+        <div className="text-xs font-medium text-muted-foreground">{label}</div>
+        <div className={`text-2xl font-bold font-mono mt-1 ${accent}`}>{value}</div>
+      </div>
+      <div className={`h-10 w-10 rounded-full flex items-center justify-center shrink-0 ${accent ? 'bg-current/10' : 'bg-muted'} text-muted-foreground`}>
+        {icon}
+      </div>
+    </CardContent>
+  </Card>
+);
+
+// ─── Main BorrowingModule ─────────────────────────────────────────────────────
+
+export const BorrowingModule: React.FC = () => {
+  const { user, isAdmin, isLabAssistant } = useAuth();
+  const isStaff = isAdmin || isLabAssistant;
+
+  // Data state
+  const [result, setResult] = useState<PaginatedBorrowRequests>({
+    data: [], count: 0, page: 1, pageSize: 15, totalPages: 0,
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [queryError, setQueryError] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<BorrowRequestStatusFilter>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Dialog state
+  const [newRequestOpen, setNewRequestOpen]         = useState(false);
+  const [detailRequest, setDetailRequest]           = useState<BorrowRequestWithDetails | null>(null);
+  const [approveRequest, setApproveRequest]         = useState<BorrowRequestWithDetails | null>(null);
+  const [rejectRequest, setRejectRequest]           = useState<BorrowRequestWithDetails | null>(null);
+  const [issueRequest, setIssueRequest]             = useState<BorrowRequestWithDetails | null>(null);
+  const [returnRequest, setReturnRequest]           = useState<BorrowRequestWithDetails | null>(null);
+
+  const loadRequests = useCallback(async () => {
+    if (!user?.id) return;
+    setIsLoading(true);
+    setQueryError(null);
+    try {
+      const data = await borrowingService.fetchBorrowRequests({
+        statusFilter,
+        userId:   isStaff ? undefined : user.id,
+        page:     currentPage,
+        pageSize: 15,
+      });
+      setResult(data);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to load requests.';
+      setQueryError(msg);
+      toast.error('Query Failed', { description: msg });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user?.id, isStaff, statusFilter, currentPage]);
+
+  useEffect(() => {
+    loadRequests();
+  }, [loadRequests]);
+
+  const handleRefresh = async () => {
+    await loadRequests();
+    toast.success('Refreshed', { description: 'Borrow request data synchronized.' });
+  };
+
+  const handleMutationSuccess = () => {
+    loadRequests();
+  };
+
+  const handleCancelRequest = async (req: BorrowRequestWithDetails) => {
+    try {
+      await borrowingService.cancelBorrowRequest(req.id);
+      toast.success('Request Cancelled', {
+        description: `${req.request_number} has been cancelled.`,
+      });
+      loadRequests();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Cancellation failed.';
+      toast.error('Cancel Failed', { description: msg });
+    }
+  };
+
+  // Compute quick metrics from current page of results
+  // (not global — just shows counts of what's loaded)
+  const allData = result.data;
+  const pendingCount   = allData.filter((r) => r.status === 'pending').length;
+  const approvedCount  = allData.filter((r) => r.status === 'approved').length;
+  const issuedCount    = allData.filter((r) => r.status === 'issued' || r.status === 'partially_returned').length;
+
+  const statusOptions: Array<{ value: BorrowRequestStatusFilter; label: string }> = [
+    { value: 'all',               label: 'All Statuses'       },
+    { value: 'pending',           label: 'Pending Review'      },
+    { value: 'approved',          label: 'Approved'            },
+    { value: 'issued',            label: 'Issued / On Loan'    },
+    { value: 'partially_returned',label: 'Partially Returned'  },
+    { value: 'returned',          label: 'Returned'            },
+    { value: 'rejected',          label: 'Rejected'            },
+    { value: 'cancelled',         label: 'Cancelled'           },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Page header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-5 border-b border-border">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              {isStaff ? 'Borrowing Requests' : 'My Requests'}
+            </h1>
+            <Badge variant="outline" className="font-mono text-xs">
+              {result.count} {result.count === 1 ? 'request' : 'requests'}
+            </Badge>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isStaff
+              ? 'Review, approve, issue, and track all laboratory hardware loan requests.'
+              : 'Submit and track your hardware loan requests for lab projects.'}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={isLoading}
+            className="text-xs h-9"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+          {!isStaff && (
+            <Button size="sm" onClick={() => setNewRequestOpen(true)} className="text-xs h-9">
+              <Plus className="h-4 w-4 mr-1.5" />
+              New Request
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Staff metrics strip */}
+      {isStaff && (
+        <div className="grid grid-cols-3 gap-3.5">
+          <MetricCard
+            label="Pending Review"
+            value={pendingCount}
+            icon={<Clock className="h-5 w-5" />}
+            accent={pendingCount > 0 ? 'text-amber-600 dark:text-amber-400' : ''}
+          />
+          <MetricCard
+            label="Approved (Awaiting Pickup)"
+            value={approvedCount}
+            icon={<CheckCircle2 className="h-5 w-5" />}
+            accent={approvedCount > 0 ? 'text-emerald-600 dark:text-emerald-400' : ''}
+          />
+          <MetricCard
+            label="Currently On Loan"
+            value={issuedCount}
+            icon={<Archive className="h-5 w-5" />}
+            accent={issuedCount > 0 ? 'text-violet-600 dark:text-violet-400' : ''}
+          />
+        </div>
+      )}
+
+      {/* Staff: tab-based view with quick filters; Student: single list */}
+      {isStaff ? (
+        <Tabs
+          defaultValue="pending"
+          onValueChange={(val) => {
+            setStatusFilter(val as BorrowRequestStatusFilter);
+            setCurrentPage(1);
+          }}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <TabsList>
+              <TabsTrigger value="pending" className="text-xs">
+                Pending
+                {pendingCount > 0 && (
+                  <Badge className="ml-1.5 h-4 px-1.5 text-[10px] bg-amber-500/20 text-amber-600 dark:text-amber-400 border-none">
+                    {pendingCount}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="approved" className="text-xs">Approved</TabsTrigger>
+              <TabsTrigger value="issued"   className="text-xs">On Loan</TabsTrigger>
+              <TabsTrigger value="all"      className="text-xs">All</TabsTrigger>
+            </TabsList>
+
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v as BorrowRequestStatusFilter);
+                setCurrentPage(1);
+              }}
+            >
+              <SelectTrigger className="w-[180px] h-8 text-xs">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                {statusOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {statusOptions.map((opt) => (
+            <TabsContent key={opt.value} value={opt.value} className="mt-0">
+              <RequestListContent
+                requests={result.data}
+                isLoading={isLoading}
+                queryError={queryError}
+                isStaffView={true}
+                statusFilter={statusFilter}
+                currentPage={currentPage}
+                totalPages={result.totalPages}
+                totalCount={result.count}
+                onViewDetail={setDetailRequest}
+                onApprove={setApproveRequest}
+                onReject={setRejectRequest}
+                onIssue={setIssueRequest}
+                onReturn={setReturnRequest}
+                onPageChange={setCurrentPage}
+                onRetry={loadRequests}
+              />
+            </TabsContent>
+          ))}
+        </Tabs>
+      ) : (
+        <>
+          {/* Student status filter */}
+          <div className="flex items-center gap-2">
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v as BorrowRequestStatusFilter);
+                setCurrentPage(1);
+              }}
+            >
+              <SelectTrigger className="w-[180px] h-8 text-xs">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                {statusOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <RequestListContent
+            requests={result.data}
+            isLoading={isLoading}
+            queryError={queryError}
+            isStaffView={false}
+            statusFilter={statusFilter}
+            currentPage={currentPage}
+            totalPages={result.totalPages}
+            totalCount={result.count}
+            onViewDetail={setDetailRequest}
+            onCancel={handleCancelRequest}
+            onPageChange={setCurrentPage}
+            onRetry={loadRequests}
+          />
+        </>
+      )}
+
+      {/* Dialogs */}
+      <NewBorrowRequestDialog
+        open={newRequestOpen}
+        onOpenChange={setNewRequestOpen}
+        onSuccess={handleMutationSuccess}
+      />
+
+      <RequestDetailDialog
+        request={detailRequest}
+        open={Boolean(detailRequest)}
+        onOpenChange={(open) => !open && setDetailRequest(null)}
+      />
+
+      <ApproveRejectDialog
+        request={approveRequest}
+        mode="approve"
+        open={Boolean(approveRequest)}
+        onOpenChange={(open) => !open && setApproveRequest(null)}
+        onSuccess={handleMutationSuccess}
+      />
+
+      <ApproveRejectDialog
+        request={rejectRequest}
+        mode="reject"
+        open={Boolean(rejectRequest)}
+        onOpenChange={(open) => !open && setRejectRequest(null)}
+        onSuccess={handleMutationSuccess}
+      />
+
+      <IssueDialog
+        request={issueRequest}
+        open={Boolean(issueRequest)}
+        onOpenChange={(open) => !open && setIssueRequest(null)}
+        onSuccess={handleMutationSuccess}
+      />
+
+      <ReturnDialog
+        request={returnRequest}
+        open={Boolean(returnRequest)}
+        onOpenChange={(open) => !open && setReturnRequest(null)}
+        onSuccess={handleMutationSuccess}
+      />
+    </div>
+  );
+};
+
+// ─── RequestListContent ───────────────────────────────────────────────────────
+
+interface RequestListContentProps {
+  requests: BorrowRequestWithDetails[];
+  isLoading: boolean;
+  queryError: string | null;
+  isStaffView: boolean;
+  statusFilter: BorrowRequestStatusFilter;
+  currentPage: number;
+  totalPages: number;
+  totalCount: number;
+  onViewDetail: (req: BorrowRequestWithDetails) => void;
+  onApprove?: (req: BorrowRequestWithDetails) => void;
+  onReject?: (req: BorrowRequestWithDetails) => void;
+  onIssue?: (req: BorrowRequestWithDetails) => void;
+  onReturn?: (req: BorrowRequestWithDetails) => void;
+  onCancel?: (req: BorrowRequestWithDetails) => void;
+  onPageChange: (page: number) => void;
+  onRetry: () => void;
+}
+
+const RequestListContent: React.FC<RequestListContentProps> = ({
+  requests,
+  isLoading,
+  queryError,
+  isStaffView,
+  currentPage,
+  totalPages,
+  totalCount,
+  onViewDetail,
+  onApprove,
+  onReject,
+  onIssue,
+  onReturn,
+  onCancel,
+  onPageChange,
+  onRetry,
+}) => {
+  if (queryError) {
+    return (
+      <Card className="border-destructive/30 bg-destructive/5">
+        <CardContent className="p-6 text-center space-y-3">
+          <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
+          <h3 className="text-sm font-semibold text-foreground">Query Error</h3>
+          <p className="text-xs text-muted-foreground max-w-md mx-auto">{queryError}</p>
+          <Button size="sm" variant="outline" onClick={onRetry}>Try Again</Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <BorrowRequestTable
+        requests={requests}
+        isLoading={isLoading}
+        isStaffView={isStaffView}
+        onViewDetail={onViewDetail}
+        onApprove={onApprove}
+        onReject={onReject}
+        onIssue={onIssue}
+        onReturn={onReturn}
+        onCancel={onCancel}
+      />
+
+      {/* Empty state */}
+      {!isLoading && requests.length === 0 && !queryError && (
+        <Card className="border-dashed border-border bg-card/60">
+          <CardContent className="flex min-h-[220px] flex-col items-center justify-center p-8 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground ring-8 ring-muted/20">
+              <ClipboardList className="h-6 w-6" />
+            </div>
+            <h3 className="mt-4 text-base font-semibold text-foreground">
+              No requests found
+            </h3>
+            <p className="mt-1.5 max-w-md text-xs text-muted-foreground leading-relaxed">
+              {isStaffView
+                ? 'No borrow requests match the current filter. Try selecting a different status.'
+                : 'You have no borrow requests yet. Use the New Request button to submit your first hardware loan request.'}
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Loading skeleton for initial load */}
+      {isLoading && requests.length === 0 && (
+        <div className="space-y-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-14 w-full rounded-md" />
+          ))}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between pt-2 text-xs text-muted-foreground">
+          <span>
+            Page {currentPage} of {totalPages} — {totalCount} total
+          </span>
+          <div className="flex gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              disabled={currentPage <= 1}
+              onClick={() => onPageChange(currentPage - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-xs"
+              disabled={currentPage >= totalPages}
+              onClick={() => onPageChange(currentPage + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+
+export default BorrowingModule;

@@ -469,6 +469,48 @@ export interface Database {
         };
         Returns: Json;
       };
+      approve_borrow_request: {
+        Args: {
+          p_request_id: string;
+          p_approver_id: string;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      issue_borrow_request: {
+        Args: {
+          p_request_id: string;
+          p_issuer_id: string;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      return_borrow_request: {
+        Args: {
+          p_request_id: string;
+          p_receiver_id: string;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      reject_borrow_request: {
+        Args: {
+          p_request_id: string;
+          p_rejector_id: string;
+          p_reason?: string | null;
+        };
+        Returns: Json;
+      };
+      partial_return_borrow_request: {
+        Args: {
+          p_request_id: string;
+          p_item_id: string;
+          p_return_qty: number;
+          p_receiver_id: string;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
     };
   };
 }

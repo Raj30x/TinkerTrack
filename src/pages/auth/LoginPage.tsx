@@ -184,7 +184,7 @@ export const LoginPage: React.FC = () => {
             <div className="mt-6 border-t border-border pt-4 text-center text-xs text-muted-foreground">
               Don&apos;t have an account yet?{' '}
               <Link to="/register" className="font-semibold text-primary hover:underline">
-                Register as Student
+                Create an Account
               </Link>
             </div>
           </CardContent>

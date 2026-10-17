@@ -11,7 +11,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
-  const { user, role, isAuthenticated, isConfigured, signOut } = useAuth();
+  const { user, role, isAuthenticated, signOut } = useAuth();
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
@@ -52,19 +52,6 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
       </div>
 
       <div className="flex items-center gap-3">
-        {/* Backend status indicator */}
-        <div className="hidden md:flex items-center">
-          {isConfigured ? (
-            <Badge variant="success" className="text-[11px] font-normal">
-              Cloud Ready
-            </Badge>
-          ) : (
-            <Badge variant="warning" className="text-[11px] font-normal">
-              Awaiting Supabase Keys
-            </Badge>
-          )}
-        </div>
-
         {/* User profile / Auth section */}
         {isAuthenticated ? (
           <div className="flex items-center gap-2.5 border-l border-border pl-3 sm:pl-4">

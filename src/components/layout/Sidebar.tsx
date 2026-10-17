@@ -61,7 +61,13 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { isAuthenticated, signOut } = useAuth();
+  const { isAuthenticated, isAdmin, isStaff, signOut } = useAuth();
+
+  const filteredNavItems = navItems.filter((item) => {
+    if (item.roleRequirement === 'admin') return isAdmin;
+    if (item.roleRequirement === 'staff') return isStaff;
+    return true;
+  });
 
   return (
     <>
@@ -126,7 +132,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Core Modules
           </div>
-          {navItems.map((item) => (
+          {filteredNavItems.map((item) => (
             <NavLink
               key={item.href}
               to={item.href}

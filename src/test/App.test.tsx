@@ -107,7 +107,7 @@ describe('TinkerTrack Application Shell', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Borrowing Operations Module')).toBeInTheDocument();
+      expect(screen.getAllByText('Borrowing Requests').length).toBeGreaterThan(0);
     });
   });
 
