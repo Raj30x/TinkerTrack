@@ -152,7 +152,7 @@ describe('Frontend Authentication Components', () => {
   });
 
   describe('RegisterPage', () => {
-    it('strictly omits role selection field and presents student role notice', () => {
+    it('strictly omits role selection field so all users register equally', () => {
       const authCtx = createMockAuthContext();
 
       render(
@@ -163,13 +163,13 @@ describe('Frontend Authentication Components', () => {
         </AuthContext.Provider>
       );
 
-      // Verify no role dropdown or selection exists
+      // Verify no role dropdown or selection exists — all users register equally
       expect(screen.queryByLabelText(/role/i)).not.toBeInTheDocument();
       expect(screen.queryByRole('combobox', { name: /role/i })).not.toBeInTheDocument();
 
-      // Verify explicit student tier indicator and policy notice
-      expect(screen.getByText('Student Tier')).toBeInTheDocument();
-      expect(screen.getByText(/New registrations automatically receive Student privileges/i)).toBeInTheDocument();
+      // Verify clean universal registration header and button
+      expect(screen.getByText('Create an Account')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Create Account/i })).toBeInTheDocument();
     });
 
     it('validates password mismatch on registration', async () => {
@@ -188,7 +188,7 @@ describe('Frontend Authentication Components', () => {
       await user.type(screen.getByLabelText(/institutional email/i), 'ada@university.edu');
       await user.type(screen.getByLabelText(/^password/i), 'Password123!');
       await user.type(screen.getByLabelText(/confirm password/i), 'Mismatch999!');
-      await user.click(screen.getByRole('button', { name: /create student account/i }));
+      await user.click(screen.getByRole('button', { name: /create account/i }));
 
       await waitFor(() => {
         expect(screen.getByText(/passwords do not match/i)).toBeInTheDocument();
@@ -214,7 +214,7 @@ describe('Frontend Authentication Components', () => {
       await user.type(screen.getByLabelText(/department/i), 'Computer Engineering');
       await user.type(screen.getByLabelText(/^password/i), 'Password123!');
       await user.type(screen.getByLabelText(/confirm password/i), 'Password123!');
-      await user.click(screen.getByRole('button', { name: /create student account/i }));
+      await user.click(screen.getByRole('button', { name: /create account/i }));
 
       await waitFor(() => {
         expect(authCtx.signUp).toHaveBeenCalledWith({

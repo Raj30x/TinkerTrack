@@ -236,7 +236,7 @@ export const StockAdjustmentDialog: React.FC<StockAdjustmentDialogProps> = ({
               step="1"
               placeholder="e.g. -5 or +10"
               className="font-mono"
-              {...register('adjustment_quantity')}
+              {...register('adjustment_quantity', { valueAsNumber: true })}
             />
             {errors.adjustment_quantity && (
               <p className="text-xs text-destructive">{errors.adjustment_quantity.message}</p>

@@ -30,7 +30,7 @@ interface ComponentFormDialogProps {
   component?: ComponentWithRelations | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: (component: ComponentWithRelations) => void;
+  onSuccess: () => void;
 }
 
 export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
@@ -148,7 +148,7 @@ export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
         });
       }
       onOpenChange(false);
-      onSuccess(savedComponent);
+      onSuccess();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Database operation failed.';
       setServerError(message);

@@ -2,14 +2,13 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { FlaskConical, Lock, Mail, User, BookOpen, Building, Eye, EyeOff, Loader2, ShieldCheck, Check, ArrowRight } from 'lucide-react';
+import { FlaskConical, Lock, Mail, User, BookOpen, Building, Eye, EyeOff, Loader2, Check, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { registerSchema, type RegisterFormValues } from '@/schemas/auth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 
 export const RegisterPage: React.FC = () => {
   const { signUp, isAuthenticated } = useAuth();
@@ -80,30 +79,14 @@ export const RegisterPage: React.FC = () => {
         {/* Registration Card */}
         <Card className="border-border bg-card shadow-sm">
           <CardHeader className="pb-4">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg font-semibold text-foreground">
-                Create Student Account
-              </CardTitle>
-              <Badge variant="outline" className="text-[10px] uppercase font-mono">
-                Student Tier
-              </Badge>
-            </div>
+            <CardTitle className="text-lg font-semibold text-foreground">
+              Create an Account
+            </CardTitle>
             <CardDescription className="text-xs">
-              Register for institutional borrowing privileges and component tracking access.
+              Create your laboratory account to access components and manage borrowing requests.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {/* Role Notice Banner */}
-            <div className="mb-4 flex items-start gap-2.5 rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-foreground">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-primary mt-0.5" />
-              <div className="space-y-0.5">
-                <span className="font-semibold text-primary">Default Role Assignment:</span>
-                <p className="text-[11px] text-muted-foreground">
-                  New registrations automatically receive Student privileges. Administrative or Lab Assistant roles can only be granted by an authorized Lab Administrator.
-                </p>
-              </div>
-            </div>
-
             {authError && (
               <div
                 role="alert"
@@ -154,7 +137,7 @@ export const RegisterPage: React.FC = () => {
                     id="email"
                     type="email"
                     autoComplete="username"
-                    placeholder="student@university.edu"
+                    placeholder="user@university.edu"
                     className="pl-9 text-xs"
                     aria-invalid={Boolean(errors.email)}
                     aria-describedby={errors.email ? 'email-error' : undefined}
@@ -168,11 +151,11 @@ export const RegisterPage: React.FC = () => {
                 )}
               </div>
 
-              {/* Student ID & Department Grid */}
+              {/* ID & Department Grid */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="student_id" className="text-xs font-medium">
-                    Student ID <span className="text-muted-foreground text-[10px]">(Optional)</span>
+                    University / Student ID <span className="text-muted-foreground text-[10px]">(Optional)</span>
                   </Label>
                   <div className="relative">
                     <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
@@ -181,7 +164,7 @@ export const RegisterPage: React.FC = () => {
                     <Input
                       id="student_id"
                       type="text"
-                      placeholder="STU-2026-001"
+                      placeholder="ID-2026-001"
                       className="pl-9 text-xs font-mono"
                       {...register('student_id')}
                     />
@@ -293,7 +276,7 @@ export const RegisterPage: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    Create Student Account
+                    Create Account
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </>
                 )}
