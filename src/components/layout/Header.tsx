@@ -3,6 +3,7 @@ import { Menu, ShieldCheck, User, LogOut, LogIn } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { useAuth } from '@/hooks/useAuth';
 import type { UserRole } from '@/types';
 
@@ -51,7 +52,9 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5">
+        <ThemeToggle variant="header" />
+        <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
         {/* User profile / Auth section */}
         {isAuthenticated ? (
           <div className="flex items-center gap-2.5 border-l border-border pl-3 sm:pl-4">

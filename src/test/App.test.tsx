@@ -129,8 +129,8 @@ describe('TinkerTrack Application Shell', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Sign In to Your Account')).toBeInTheDocument();
-      expect(screen.getByText('Institutional Email')).toBeInTheDocument();
+      expect(screen.getByText('Welcome back')).toBeInTheDocument();
+      expect(screen.getByText('Email')).toBeInTheDocument();
     });
   });
 });
