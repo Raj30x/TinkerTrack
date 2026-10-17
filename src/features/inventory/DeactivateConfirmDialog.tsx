@@ -17,7 +17,7 @@ interface DeactivateConfirmDialogProps {
   component: ComponentWithRelations | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess: (updated: ComponentWithRelations) => void;
+  onSuccess: () => void;
 }
 
 export const DeactivateConfirmDialog: React.FC<DeactivateConfirmDialogProps> = ({
@@ -35,7 +35,7 @@ export const DeactivateConfirmDialog: React.FC<DeactivateConfirmDialogProps> = (
   const handleToggle = async () => {
     setIsSubmitting(true);
     try {
-      const updated = await inventoryService.toggleComponentActive(component.id, !willDeactivate);
+      await inventoryService.toggleComponentActive(component.id, !willDeactivate);
       toast.success(
         willDeactivate ? 'Component Deactivated' : 'Component Reactivated',
         {
@@ -45,7 +45,7 @@ export const DeactivateConfirmDialog: React.FC<DeactivateConfirmDialogProps> = (
         }
       );
       onOpenChange(false);
-      onSuccess(updated);
+      onSuccess();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Status update failed.';
       toast.error('Action Failed', { description: message });
