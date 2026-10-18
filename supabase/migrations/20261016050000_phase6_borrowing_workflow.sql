@@ -21,6 +21,7 @@
 --    • Remove faculty from approver role (matches Phase 3 RLS)
 --    • Also updates quantity_on_hand mirror columns via the sync trigger
 -- ─────────────────────────────────────────────────────────────────────────────
+DROP FUNCTION IF EXISTS public.approve_borrow_request(UUID, UUID, TEXT);
 CREATE OR REPLACE FUNCTION public.approve_borrow_request(
     p_request_id UUID,
     p_approver_id UUID,
@@ -168,6 +169,7 @@ GRANT EXECUTE ON FUNCTION public.approve_borrow_request(UUID, UUID, TEXT) TO aut
 --    • Add user_id and quantity_delta to transaction INSERT
 --    • Verify request is 'approved' before issuing
 -- ─────────────────────────────────────────────────────────────────────────────
+DROP FUNCTION IF EXISTS public.issue_borrow_request(UUID, UUID, TEXT);
 CREATE OR REPLACE FUNCTION public.issue_borrow_request(
     p_request_id UUID,
     p_issuer_id  UUID,
@@ -312,6 +314,7 @@ GRANT EXECUTE ON FUNCTION public.issue_borrow_request(UUID, UUID, TEXT) TO authe
 --    • Verify request is 'issued' or 'partially_returned'
 --    • Add user_id and quantity_delta to transaction INSERT
 -- ─────────────────────────────────────────────────────────────────────────────
+DROP FUNCTION IF EXISTS public.return_borrow_request(UUID, UUID, TEXT);
 CREATE OR REPLACE FUNCTION public.return_borrow_request(
     p_request_id  UUID,
     p_receiver_id UUID,
@@ -450,6 +453,7 @@ GRANT EXECUTE ON FUNCTION public.return_borrow_request(UUID, UUID, TEXT) TO auth
 --    Releases any reserved stock if the request was in 'approved' state.
 --    Can reject 'pending' or 'approved' requests only.
 -- ─────────────────────────────────────────────────────────────────────────────
+DROP FUNCTION IF EXISTS public.reject_borrow_request(UUID, UUID, TEXT);
 CREATE OR REPLACE FUNCTION public.reject_borrow_request(
     p_request_id UUID,
     p_rejector_id UUID,
@@ -591,6 +595,7 @@ GRANT EXECUTE ON FUNCTION public.reject_borrow_request(UUID, UUID, TEXT) TO auth
 --    Records a partial return for a single item within an issued request.
 --    Sets request status to 'partially_returned' if items remain outstanding.
 -- ─────────────────────────────────────────────────────────────────────────────
+DROP FUNCTION IF EXISTS public.partial_return_borrow_request(UUID, UUID, INTEGER, UUID, TEXT);
 CREATE OR REPLACE FUNCTION public.partial_return_borrow_request(
     p_request_id    UUID,
     p_item_id       UUID,
