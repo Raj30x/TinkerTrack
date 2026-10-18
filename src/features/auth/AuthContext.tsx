@@ -158,17 +158,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const signUp = async (values: RegisterFormValues) => {
+  const signUp = async (values: RegisterFormValues): Promise<{ needsEmailConfirmation: boolean }> => {
     setIsLoading(true);
     try {
       const { user: registeredUser, session: newSession } = await authService.signUp(values);
+      const needsEmailConfirmation = !newSession;
       if (newSession && registeredUser) {
         setSession(newSession);
         await loadUserProfile(registeredUser.id, registeredUser.user_metadata, registeredUser.email);
       }
-      toast.success('Registration successful', {
-        description: 'Account created with Student privileges. Please sign in.',
-      });
+      if (needsEmailConfirmation) {
+        toast.success('Check your email', {
+          description: 'We sent a confirmation link to your institutional inbox.',
+        });
+      } else {
+        toast.success('Registration successful', {
+          description: 'Account created with Student privileges.',
+        });
+      }
+      return { needsEmailConfirmation };
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Registration failed';
       toast.error('Registration failed', {
@@ -177,6 +185,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw err;
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const resendVerification = async (email: string) => {
+    try {
+      await authService.resendVerification(email);
+      toast.success('Verification email sent', {
+        description: 'Check your inbox for the confirmation link.',
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to resend verification email';
+      toast.error('Could not resend', { description: message });
+      throw err;
     }
   };
 
@@ -240,6 +261,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signOut,
     resetPassword,
     updatePassword,
+    resendVerification,
     refreshProfile,
   };
 

@@ -479,10 +479,23 @@ export const reportsService = {
 
 // ─── CSV Export Utilities ─────────────────────────────────────────────────────
 
-/** Escape a CSV field value */
+/**
+ * Escape and sanitize a CSV field value.
+ * Protects against CSV formula injection (CWE-1236) by prepending a single quote
+ * if a string value begins with formula triggers (=, +, -, @, \t, \r) unless
+ * it represents a standard numeric value.
+ */
 function csvEscape(val: unknown): string {
-  const s = val == null ? '' : String(val);
-  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+  if (val == null) return '';
+  let s = String(val);
+  if (
+    typeof val === 'string' &&
+    /^[=+\-@\t\r]/.test(s) &&
+    (s.startsWith('=') || s.startsWith('@') || isNaN(Number(s)))
+  ) {
+    s = `'${s}`;
+  }
+  if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
     return '"' + s.replace(/"/g, '""') + '"';
   }
   return s;

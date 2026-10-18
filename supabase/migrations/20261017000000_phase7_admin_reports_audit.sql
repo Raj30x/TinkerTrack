@@ -1,4 +1,4 @@
-﻿-- =============================================================================
+-- =============================================================================
 -- PHASE 7: ADMINISTRATION, REPORTS, AND AUDIT HISTORY
 -- Version: 20261017000000_phase7_admin_reports_audit.sql
 --
@@ -18,8 +18,12 @@
 -- -------------------------------------------------------------------------
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "audit_logs_select_admin" ON public.audit_logs;
+DROP POLICY IF EXISTS audit_logs_select_admin ON public.audit_logs;
 DROP POLICY IF EXISTS audit_logs_select_staff ON public.audit_logs;
 DROP POLICY IF EXISTS audit_logs_insert_blocked ON public.audit_logs;
+DROP POLICY IF EXISTS audit_logs_update_blocked ON public.audit_logs;
+DROP POLICY IF EXISTS audit_logs_delete_blocked ON public.audit_logs;
 
 -- Staff (admin + lab_assistant) can read audit logs
 CREATE POLICY audit_logs_select_staff ON public.audit_logs
@@ -31,6 +35,16 @@ CREATE POLICY audit_logs_select_staff ON public.audit_logs
 CREATE POLICY audit_logs_insert_blocked ON public.audit_logs
     FOR INSERT
     WITH CHECK (false);
+
+-- Block all direct client updates to audit_logs (append-only immutable ledger)
+CREATE POLICY audit_logs_update_blocked ON public.audit_logs
+    FOR UPDATE
+    USING (false);
+
+-- Block all direct client deletes to audit_logs (append-only immutable ledger)
+CREATE POLICY audit_logs_delete_blocked ON public.audit_logs
+    FOR DELETE
+    USING (false);
 
 -- -------------------------------------------------------------------------
 -- 2. secure_update_user_role(p_target_user_id UUID, p_new_role TEXT)
@@ -274,3 +288,8 @@ DROP TRIGGER IF EXISTS audit_component_changes ON public.components;
 CREATE TRIGGER audit_component_changes
     AFTER INSERT OR UPDATE ON public.components
     FOR EACH ROW EXECUTE FUNCTION public.trg_audit_component_changes();
+
+ALTER FUNCTION public.trg_audit_component_changes() OWNER TO postgres;
+REVOKE ALL ON FUNCTION public.trg_audit_component_changes() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.trg_audit_component_changes() TO authenticated;
+

@@ -73,6 +73,7 @@ function createMockAuth(role: UserRole = 'student'): AuthContextType {
     resetPassword: vi.fn(),
     updatePassword: vi.fn(),
     refreshProfile: vi.fn(),
+    resendVerification: vi.fn(),
   };
 }
 

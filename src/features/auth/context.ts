@@ -16,10 +16,11 @@ export interface AuthContextType {
   isStaff: boolean;
   isStudent: boolean;
   signIn: (values: LoginFormValues, expectedRole?: UserRole) => Promise<void>;
-  signUp: (values: RegisterFormValues) => Promise<void>;
+  signUp: (values: RegisterFormValues) => Promise<{ needsEmailConfirmation: boolean }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  resendVerification: (email: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
 

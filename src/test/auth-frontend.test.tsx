@@ -52,6 +52,7 @@ function createMockAuthContext(overrides: Partial<AuthContextType> = {}): AuthCo
     resetPassword: vi.fn(),
     updatePassword: vi.fn(),
     refreshProfile: vi.fn(),
+    resendVerification: vi.fn(),
     ...overrides,
   };
 }
@@ -73,10 +74,10 @@ describe('Frontend Authentication Components', () => {
         </AuthContext.Provider>
       );
 
-      expect(screen.getByText('Sign In to Your Account')).toBeInTheDocument();
-      expect(screen.getByLabelText(/institutional email/i)).toBeInTheDocument();
+      expect(screen.getByText('Welcome back')).toBeInTheDocument();
+      expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /sign in to tinkertrack/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /show password/i })).toBeInTheDocument();
     });
 
@@ -116,9 +117,9 @@ describe('Frontend Authentication Components', () => {
         </AuthContext.Provider>
       );
 
-      await user.type(screen.getByLabelText(/institutional email/i), 'not-an-email');
+      await user.type(screen.getByLabelText(/^email$/i), 'not-an-email');
       await user.type(screen.getByLabelText(/^password/i), '123456');
-      await user.click(screen.getByRole('button', { name: /sign in to tinkertrack/i }));
+      await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
       await waitFor(() => {
         expect(screen.getByText(/valid institutional email address/i)).toBeInTheDocument();
@@ -138,9 +139,9 @@ describe('Frontend Authentication Components', () => {
         </AuthContext.Provider>
       );
 
-      await user.type(screen.getByLabelText(/institutional email/i), 'student@university.edu');
+      await user.type(screen.getByLabelText(/^email$/i), 'student@university.edu');
       await user.type(screen.getByLabelText(/^password/i), 'Secret123!');
-      await user.click(screen.getByRole('button', { name: /sign in to tinkertrack/i }));
+      await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
       await waitFor(() => {
         expect(authCtx.signIn).toHaveBeenCalledWith({
@@ -168,8 +169,8 @@ describe('Frontend Authentication Components', () => {
       expect(screen.queryByRole('combobox', { name: /role/i })).not.toBeInTheDocument();
 
       // Verify clean universal registration header and button
-      expect(screen.getByText('Create an Account')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Create Account/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /create account/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Create account/i })).toBeInTheDocument();
     });
 
     it('validates password mismatch on registration', async () => {
@@ -199,6 +200,7 @@ describe('Frontend Authentication Components', () => {
     it('submits valid registration without role injection', async () => {
       const user = userEvent.setup();
       const authCtx = createMockAuthContext();
+      authCtx.signUp = vi.fn().mockResolvedValue({ needsEmailConfirmation: false });
 
       render(
         <AuthContext.Provider value={authCtx}>
@@ -210,7 +212,7 @@ describe('Frontend Authentication Components', () => {
 
       await user.type(screen.getByLabelText(/full name/i), 'Ada Lovelace');
       await user.type(screen.getByLabelText(/institutional email/i), 'ada@university.edu');
-      await user.type(screen.getByLabelText(/student id/i), 'STU-2026-999');
+      await user.type(screen.getByLabelText(/student.*id/i), 'STU-2026-999');
       await user.type(screen.getByLabelText(/department/i), 'Computer Engineering');
       await user.type(screen.getByLabelText(/^password/i), 'Password123!');
       await user.type(screen.getByLabelText(/confirm password/i), 'Password123!');
@@ -242,12 +244,12 @@ describe('Frontend Authentication Components', () => {
         </AuthContext.Provider>
       );
 
-      await user.type(screen.getByLabelText(/institutional email/i), 'user@university.edu');
-      await user.click(screen.getByRole('button', { name: /send recovery instructions/i }));
+      await user.type(screen.getByLabelText(/^email$/i), 'user@university.edu');
+      await user.click(screen.getByRole('button', { name: /send recovery link/i }));
 
       await waitFor(() => {
         expect(authCtx.resetPassword).toHaveBeenCalledWith('user@university.edu');
-        expect(screen.getByText('Recovery Link Dispatched')).toBeInTheDocument();
+        expect(screen.getByText('Recovery link sent')).toBeInTheDocument();
       });
     });
 
@@ -269,7 +271,7 @@ describe('Frontend Authentication Components', () => {
 
       await waitFor(() => {
         expect(authCtx.updatePassword).toHaveBeenCalledWith('NewPassword123!');
-        expect(screen.getByText('Password Successfully Updated')).toBeInTheDocument();
+        expect(screen.getByText('Password updated')).toBeInTheDocument();
       });
     });
   });

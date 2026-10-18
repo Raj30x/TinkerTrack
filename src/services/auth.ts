@@ -270,6 +270,20 @@ export const authService = {
   },
 
   /**
+   * Resend email confirmation (verification) link for users who have not confirmed.
+   */
+  async resendVerification(email: string) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase client is not configured. Please set environment variables.');
+    }
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+    });
+    if (error) throw error;
+  },
+
+  /**
    * Administrative Role Modification — Phase 7 Secure Version
    *
    * Calls the `secure_update_user_role` SECURITY DEFINER RPC.

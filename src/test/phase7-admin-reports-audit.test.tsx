@@ -138,6 +138,18 @@ describe('CSV Utilities', () => {
     expect(lines[1]).toBe(',,0');
   });
 
+  it('toCsv neutralizes CSV formula injection attempts (CWE-1236)', () => {
+    const data = [
+      { Formula1: '=cmd|\' /C calc\'!A0', Formula2: '@SUM(1,2)', Formula3: '-cmd|foo', Numeric: -42 },
+    ];
+    const csv = toCsv(data as unknown as Record<string, unknown>[]);
+    expect(csv).toContain('\'=cmd|\' /C calc\'!A0');
+    expect(csv).toContain('\'@SUM(1,2)');
+    expect(csv).toContain('\'-cmd|foo');
+    expect(csv).toContain('-42'); // Standard number is preserved
+  });
+
+
   it('downloadCsv creates and removes a link element', () => {
     // Create a mock anchor element
     const mockClick = vi.fn();

@@ -157,7 +157,7 @@ function createMockAuth(role: UserRole = 'student'): AuthContextType {
     isStaff: role === 'admin' || role === 'lab_assistant' || role === 'faculty',
     isStudent: role === 'student',
     signIn: vi.fn(), signUp: vi.fn(), signOut: vi.fn(),
-    resetPassword: vi.fn(), updatePassword: vi.fn(), refreshProfile: vi.fn(),
+    resetPassword: vi.fn(), updatePassword: vi.fn(), refreshProfile: vi.fn(), resendVerification: vi.fn(),
   };
 }
 
@@ -479,7 +479,7 @@ describe('Phase 6 — Zod Schema Validation', () => {
 
 describe('Phase 6 — Migration SQL Security Invariants', () => {
   const migrationsDir = path.resolve(__dirname, '../../supabase/migrations');
-  const migrationPath = path.join(migrationsDir, '20261016020000_phase6_borrowing_workflow.sql');
+  const migrationPath = path.join(migrationsDir, '20261016050000_phase6_borrowing_workflow.sql');
   const sql = fs.readFileSync(migrationPath, 'utf-8');
 
   it('migration file exists and has substantial content', () => {
