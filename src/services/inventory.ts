@@ -48,12 +48,29 @@ export const inventoryService = {
         { count: 'exact' }
       );
 
-    // Full text / multi-column search
+    // Full text / multi-column search (name, SKU, manufacturer, MPN, category name)
     if (params.search && params.search.trim()) {
       const term = params.search.trim();
-      query = query.or(
-        `name.ilike.%${term}%,sku.ilike.%${term}%,manufacturer.ilike.%${term}%,manufacturer_part_number.ilike.%${term}%`
-      );
+
+      // Resolve any categories whose name matches the search term for ID-based filtering
+      const { data: matchingCategories } = await supabase
+        .from('categories')
+        .select('id')
+        .ilike('name', `%${term}%`);
+
+      const categoryIds = (matchingCategories || []).map((c) => c.id);
+
+      if (categoryIds.length > 0) {
+        // Search across direct columns OR category_id IN matched categories
+        const categoryFilter = categoryIds.map((id) => `category_id.eq.${id}`).join(',');
+        query = query.or(
+          `name.ilike.%${term}%,sku.ilike.%${term}%,manufacturer.ilike.%${term}%,manufacturer_part_number.ilike.%${term}%,${categoryFilter}`
+        );
+      } else {
+        query = query.or(
+          `name.ilike.%${term}%,sku.ilike.%${term}%,manufacturer.ilike.%${term}%,manufacturer_part_number.ilike.%${term}%`
+        );
+      }
     }
 
     // Category filter

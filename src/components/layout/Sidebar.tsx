@@ -15,6 +15,7 @@ import {
 import { cn } from '@/utils/cn';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { useAuth } from '@/hooks/useAuth';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -61,7 +62,13 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { isAuthenticated, signOut } = useAuth();
+  const { isAuthenticated, isAdmin, isStaff, signOut } = useAuth();
+
+  const filteredNavItems = navItems.filter((item) => {
+    if (item.roleRequirement === 'admin') return isAdmin;
+    if (item.roleRequirement === 'staff') return isStaff;
+    return true;
+  });
 
   return (
     <>
@@ -126,7 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Core Modules
           </div>
-          {navItems.map((item) => (
+          {filteredNavItems.map((item) => (
             <NavLink
               key={item.href}
               to={item.href}
@@ -165,27 +172,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           ))}
         </nav>
 
-        {/* Footer info & Auth control */}
-        <div className="border-t border-border p-3.5 bg-muted/20 space-y-2">
+        {/* Footer — theme + auth + meta */}
+        <div className="border-t border-border bg-muted/20 p-3.5 space-y-2">
+          <ThemeToggle variant="sidebar" />
           {isAuthenticated && (
             <Button
               variant="outline"
               size="sm"
               onClick={() => signOut()}
-              className="w-full text-xs justify-start text-muted-foreground hover:text-destructive"
+              className="w-full justify-start text-xs text-muted-foreground hover:text-destructive"
             >
               <LogOut className="mr-2 h-3.5 w-3.5" />
               Sign Out
             </Button>
           )}
-
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
             <span>TinkerTrack v0.1.0</span>
             <a
               href="https://github.com/Raj30x/TinkerTrack"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-1 hover:text-foreground transition-colors"
+              className="flex items-center gap-1 transition-colors hover:text-foreground"
             >
               GitHub <ExternalLink className="h-3 w-3" />
             </a>

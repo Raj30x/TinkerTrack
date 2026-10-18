@@ -270,27 +270,59 @@ export const authService = {
   },
 
   /**
-   * Administrative Role Modification
-   * Enforced at the database level by trigger and RLS: only an admin can update roles.
+   * Resend email confirmation (verification) link for users who have not confirmed.
+   */
+  async resendVerification(email: string) {
+    if (!isSupabaseConfigured) {
+      throw new Error('Supabase client is not configured. Please set environment variables.');
+    }
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+    });
+    if (error) throw error;
+  },
+
+  /**
+   * Administrative Role Modification — Phase 7 Secure Version
+   *
+   * Calls the `secure_update_user_role` SECURITY DEFINER RPC.
+   * The RPC enforces admin-only authority, prevents self-demotion,
+   * and writes an immutable audit_logs record server-side.
+   * No privileged credentials are exposed to the browser.
    */
   async updateUserRole(userId: string, newRole: UserRole): Promise<Profile> {
     if (!isSupabaseConfigured) {
       throw new Error('Supabase client is not configured.');
     }
 
-    const { data, error } = await supabase
-      .from('profiles')
-      .update({ role: newRole })
-      .eq('id', userId)
-      .select()
-      .single();
+    const { data: rpcData, error: rpcError } = await supabase.rpc(
+      'secure_update_user_role',
+      {
+        p_target_user_id: userId,
+        p_new_role: newRole,
+      }
+    );
 
-    if (error) {
-      throw error;
+    if (rpcError) {
+      // Surface the PG EXCEPTION message cleanly
+      const msg = rpcError.message || 'Role update rejected by database policy.';
+      throw new Error(msg);
     }
 
-    return data as Profile;
+    const result = rpcData as Record<string, unknown> | null;
+    if (result && result['success'] === false) {
+      throw new Error(String(result['error'] ?? 'Role update failed.'));
+    }
+
+    // Fetch the updated profile to return current state
+    const updated = await this.fetchProfile(userId);
+    if (!updated) {
+      throw new Error('Could not retrieve updated profile after role change.');
+    }
+    return updated;
   },
+
 
   /**
    * Submit access request for Faculty or Lab Assistant roles.

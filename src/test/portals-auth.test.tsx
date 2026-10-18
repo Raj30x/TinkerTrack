@@ -76,6 +76,7 @@ function createMockAuthContext(overrides: Partial<AuthContextType> = {}): AuthCo
     signOut: vi.fn(),
     resetPassword: vi.fn(),
     updatePassword: vi.fn(),
+    resendVerification: vi.fn(),
     refreshProfile: vi.fn(),
     ...overrides,
   };

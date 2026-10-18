@@ -147,7 +147,7 @@ export const StockReceiptDialog: React.FC<StockReceiptDialogProps> = ({
               step="1"
               placeholder="e.g. 50"
               className="font-mono"
-              {...register('quantity')}
+              {...register('quantity', { valueAsNumber: true })}
             />
             {errors.quantity && (
               <p className="text-xs text-destructive">{errors.quantity.message}</p>

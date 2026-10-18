@@ -9,6 +9,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage';
 import {
   LoginPage,
   RegisterPage,
+  VerifyEmailPage,
   ForgotPasswordPage,
   ResetPasswordPage,
   AuthLandingPage,
@@ -61,6 +62,10 @@ export const routes: RouteObject[] = [
   {
     path: '/request-access/lab-assistant',
     element: <AccessRequestPage initialRole="lab_assistant" />,
+  },
+  {
+    path: '/verify-email',
+    element: <VerifyEmailPage />,
   },
   {
     path: '/forgot-password',

@@ -41,10 +41,11 @@ export function useAuth(): AuthContextType {
     isStaff: false,
     isStudent: true,
     signIn: async () => {},
-    signUp: async () => {},
+    signUp: async () => ({ needsEmailConfirmation: false }),
     signOut: async () => {},
     resetPassword: async () => {},
     updatePassword: async () => {},
+    resendVerification: async () => {},
     refreshProfile: async () => {},
   };
 }

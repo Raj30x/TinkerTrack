@@ -6,28 +6,40 @@ TinkerTrack is an institutional-grade web application engineered to manage unive
 
 ---
 
+## Core Capabilities
+
+- **Component Inventory Catalog**: Real-time hardware tracking with multi-column search (name, SKU, manufacturer, MPN, category), category filtering, availability states, low-stock threshold triggers, and technical datasheet links.
+- **Stock Management & Integrity**: Atomic stock receipts (`record_stock_receipt`) and justified cycle adjustments (`adjust_stock`) backed by `SECURITY DEFINER` stored procedures. Physical and reserved stock invariants are strictly enforced at the database level.
+- **Multi-Item Borrowing Lifecycle**: Students and researchers can submit multi-item hardware loan requests with project purpose and return dates. Staff review, approve, issue hardware, and process full or item-level partial returns.
+- **Universal User Registration & Role Governance**: Clean equal registration for all users; administrative role elevation (`student`, `faculty`, `lab_assistant`, `admin`) governed via the User Management directory.
+- **Strict Role-Based View Isolation**: Navigation items, dashboard operational panels, and sensitive action controls are dynamically filtered—unauthorized modules are completely hidden.
+
+---
+
 ## Technology Stack
 
 ### Frontend
-- **Framework**: React 18 with TypeScript in strict mode
+- **Framework**: React 18+ with TypeScript in strict mode
 - **Build Tool**: Vite
-- **Styling**: Tailwind CSS with institutional color variables
+- **Styling**: Tailwind CSS with custom institutional design tokens
 - **Component Primitives**: shadcn/ui (Radix UI accessible primitives)
 - **Icons**: Lucide React
-- **Routing**: React Router v6
+- **Routing**: React Router (Data Router / Browser Router)
 - **Server State**: TanStack Query (React Query)
 - **Form Handling**: React Hook Form
-- **Validation**: Zod
+- **Schema Validation**: Zod
 
 ### Backend & Database
-- **BaaS**: Supabase
+- **Platform**: Supabase
 - **Database Engine**: PostgreSQL 15+
 - **Authentication**: Supabase Auth
-- **Security**: PostgreSQL Row Level Security (RLS) on all exposed tables
-- **Database Logic**: SQL Migrations & Stored Procedures (`SECURITY DEFINER`)
+- **Authorization & Security**: PostgreSQL Row Level Security (RLS) on all exposed tables
+- **Transactions & Stored Procedures**: ACID transaction guarantees (`SECURITY DEFINER` with search path hardening)
+- **Database Migrations**: Version-controlled SQL migration scripts in `supabase/migrations/`
 
-### Testing & Quality
-- **Unit & Component Testing**: Vitest, React Testing Library, `@testing-library/jest-dom`
+### Testing & Verification
+- **Test Runner**: Vitest (14 test files, 316 automated tests)
+- **DOM Testing**: React Testing Library & `@testing-library/jest-dom`
 - **Linting**: ESLint 9 (Flat Config) with TypeScript ESLint & React Hooks plugins
 
 ---
@@ -35,7 +47,7 @@ TinkerTrack is an institutional-grade web application engineered to manage unive
 ## Prerequisites
 
 Before setting up the project locally, ensure you have:
-- **Node.js**: v18.0.0 or later (v20+ or v24+ recommended)
+- **Node.js**: v18.0.0 or later (v20+ recommended)
 - **npm**: v9.0.0 or later
 - **Git** installed on your system
 - *(Optional for cloud sync)*: A free [Supabase](https://supabase.com) account and project
@@ -130,28 +142,38 @@ TinkerTrack/
 ├── src/
 │   ├── app/                     # Application entry point, router & providers
 │   ├── components/
+│   │   ├── auth/                # ProtectedRoute with role enforcement
+│   │   ├── common/              # StatusBadge, MetricCard, PageHeader, EmptyState
 │   │   ├── layout/              # Institutional AppLayout, Sidebar, Header
 │   │   └── ui/                  # Accessible primitives (Button, Card, Dialog, Table...)
 │   ├── features/                # Domain feature modules
-│   │   ├── auth/                # Authentication & identity
-│   │   ├── dashboard/           # Laboratory metrics & summary
-│   │   ├── inventory/           # Component catalog & storage locations
-│   │   ├── borrowing/           # Student requests & loan lifecycle
-│   │   ├── users/               # Lab roles & permissions
+│   │   ├── auth/                # Authentication & context
+│   │   ├── inventory/           # Component catalog, stock receipts, adjustments
+│   │   ├── borrowing/           # Student requests, staff review, issuance, returns
+│   │   ├── users/               # Lab roles & permissions management
 │   │   └── reports/             # Audit logs & inventory reporting
 │   ├── hooks/                   # Custom React hooks (useAuth, etc.)
-│   ├── lib/                     # Library wrappers (Supabase client, etc.)
-│   ├── pages/                   # Top-level page views
-│   ├── schemas/                 # Zod validation schemas
-│   ├── services/                # API and service layer
+│   ├── lib/                     # Library wrappers (Supabase client, utilities)
+│   ├── pages/                   # Top-level page views (Dashboard, Inventory, Borrowing, Users, Reports, Auth)
+│   ├── schemas/                 # Zod validation schemas (auth, inventory, borrowing)
+│   ├── services/                # API and service layer (auth, inventory, borrowing)
 │   ├── types/                   # TypeScript interfaces & database types
 │   └── utils/                   # Reusable utility functions (cn, formatters)
 │
 ├── supabase/
 │   ├── migrations/              # Version-controlled SQL migration scripts
-│   └── tests/                   # Database pgTAP / integration tests
+│   │   ├── 20261015000000_initial_schema.sql
+│   │   ├── 20261015010000_phase2_database_schema.sql
+│   │   ├── 20261015020000_seed_components.sql
+│   │   ├── 20261016000000_phase3_auth_and_authorization.sql
+│   │   ├── 20261016010000_phase4_inventory_management.sql
+│   │   └── 20261016020000_phase6_borrowing_workflow.sql
+│   └── tests/                   # Database pgTAP / authorization SQL tests
 │
-└── docs/                        # Architecture & design documentation
+└── docs/                        # Architecture, database schema & deployment guides
+    ├── architecture.md          # System architecture and topology
+    ├── database.md              # Database schema, ER diagram, and state machine
+    └── deployment.md            # Production deployment and bootstrap guide
 ```
 
 ---

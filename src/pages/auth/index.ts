@@ -9,3 +9,4 @@ export * from './LabAssistantLoginPage';
 export * from './AdminLoginPage';
 export * from './StudentRegisterPage';
 export * from './AccessRequestPage';
+export * from './VerifyEmailPage';

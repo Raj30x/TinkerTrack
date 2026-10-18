@@ -30,7 +30,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/components/ui/**/*.{ts,tsx}', 'src/hooks/**/*.{ts,tsx}'],
+    files: ['src/components/ui/**/*.{ts,tsx}', 'src/hooks/**/*.{ts,tsx}', 'src/features/theme/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

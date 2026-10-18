@@ -530,6 +530,68 @@ export interface Database {
         };
         Returns: Json;
       };
+      approve_borrow_request: {
+        Args: {
+          p_request_id: string;
+          p_approver_id: string;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      issue_borrow_request: {
+        Args: {
+          p_request_id: string;
+          p_issuer_id: string;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      return_borrow_request: {
+        Args: {
+          p_request_id: string;
+          p_receiver_id: string;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      reject_borrow_request: {
+        Args: {
+          p_request_id: string;
+          p_rejector_id: string;
+          p_reason?: string | null;
+        };
+        Returns: Json;
+      };
+      partial_return_borrow_request: {
+        Args: {
+          p_request_id: string;
+          p_item_id: string;
+          p_return_qty: number;
+          p_receiver_id: string;
+          p_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      /**
+       * Phase 7 — Secure server-side role assignment.
+       * Enforces admin authority, prevents self-demotion, writes audit_log.
+       */
+      secure_update_user_role: {
+        Args: {
+          p_target_user_id: string;
+          p_new_role: string;
+        };
+        Returns: Json;
+      };
+      /**
+       * Phase 7 — Live dashboard metrics via single database scan.
+       * Returns JSONB with all metric counts and generated_at timestamp.
+       */
+      get_dashboard_metrics: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
     };
   };
 }
+
