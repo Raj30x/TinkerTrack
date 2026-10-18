@@ -127,13 +127,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [loadUserProfile]);
 
-  const signIn = async (values: LoginFormValues) => {
+  const signIn = async (values: LoginFormValues, expectedRole?: UserRole) => {
     setIsLoading(true);
     try {
-      const { user: authedUser, session: newSession } = await authService.signIn(values);
-      if (newSession && authedUser) {
-        setSession(newSession);
-        await loadUserProfile(authedUser.id, authedUser.user_metadata, authedUser.email);
+      if (expectedRole) {
+        const { user: authedUser, session: newSession, profile: verifiedProfile } =
+          await authService.signInWithRoleCheck(values, expectedRole);
+        if (newSession && authedUser) {
+          setSession(newSession);
+          setProfile(verifiedProfile);
+        }
+      } else {
+        const { user: authedUser, session: newSession } = await authService.signIn(values);
+        if (newSession && authedUser) {
+          setSession(newSession);
+          await loadUserProfile(authedUser.id, authedUser.user_metadata, authedUser.email);
+        }
       }
       toast.success('Authentication successful', {
         description: 'Welcome back to the TinkerTrack Laboratory System.',

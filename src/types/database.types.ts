@@ -428,6 +428,53 @@ export interface Database {
           created_at?: string;
         };
       };
+      access_requests: {
+        Row: {
+          id: string;
+          full_name: string;
+          email: string;
+          requested_role: 'faculty' | 'lab_assistant';
+          department: string | null;
+          staff_or_employee_id: string | null;
+          reason: string;
+          status: 'pending' | 'approved' | 'rejected';
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          admin_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          full_name: string;
+          email: string;
+          requested_role: 'faculty' | 'lab_assistant';
+          department?: string | null;
+          staff_or_employee_id?: string | null;
+          reason: string;
+          status?: 'pending' | 'approved' | 'rejected';
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          admin_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          full_name?: string;
+          email?: string;
+          requested_role?: 'faculty' | 'lab_assistant';
+          department?: string | null;
+          staff_or_employee_id?: string | null;
+          reason?: string;
+          status?: 'pending' | 'approved' | 'rejected';
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          admin_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
     };
     Functions: {
       is_admin: {
@@ -466,6 +513,20 @@ export interface Database {
           p_reason: string;
           p_notes?: string | null;
           p_transaction_type?: string;
+        };
+        Returns: Json;
+      };
+      approve_access_request: {
+        Args: {
+          p_request_id: string;
+          p_admin_notes?: string | null;
+        };
+        Returns: Json;
+      };
+      reject_access_request: {
+        Args: {
+          p_request_id: string;
+          p_admin_notes?: string | null;
         };
         Returns: Json;
       };
@@ -511,6 +572,26 @@ export interface Database {
         };
         Returns: Json;
       };
+      /**
+       * Phase 7 — Secure server-side role assignment.
+       * Enforces admin authority, prevents self-demotion, writes audit_log.
+       */
+      secure_update_user_role: {
+        Args: {
+          p_target_user_id: string;
+          p_new_role: string;
+        };
+        Returns: Json;
+      };
+      /**
+       * Phase 7 — Live dashboard metrics via single database scan.
+       * Returns JSONB with all metric counts and generated_at timestamp.
+       */
+      get_dashboard_metrics: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
     };
   };
 }
+

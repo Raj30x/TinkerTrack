@@ -6,21 +6,62 @@ import { BorrowingPage } from '@/pages/BorrowingPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { LoginPage } from '@/pages/auth/LoginPage';
-import { RegisterPage } from '@/pages/auth/RegisterPage';
-import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage';
-import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
-import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
+import {
+  LoginPage,
+  RegisterPage,
+  VerifyEmailPage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  AuthLandingPage,
+  StudentLoginPage,
+  FacultyLoginPage,
+  LabAssistantLoginPage,
+  AdminLoginPage,
+  StudentRegisterPage,
+  AccessRequestPage,
+} from '@/pages/auth';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 
 export const routes: RouteObject[] = [
+  {
+    path: '/auth',
+    element: <AuthLandingPage />,
+  },
   {
     path: '/login',
     element: <LoginPage />,
   },
   {
+    path: '/login/student',
+    element: <StudentLoginPage />,
+  },
+  {
+    path: '/login/faculty',
+    element: <FacultyLoginPage />,
+  },
+  {
+    path: '/login/lab-assistant',
+    element: <LabAssistantLoginPage />,
+  },
+  {
+    path: '/login/admin',
+    element: <AdminLoginPage />,
+  },
+  {
     path: '/register',
     element: <RegisterPage />,
+  },
+  {
+    path: '/register/student',
+    element: <StudentRegisterPage />,
+  },
+  {
+    path: '/request-access/faculty',
+    element: <AccessRequestPage initialRole="faculty" />,
+  },
+  {
+    path: '/request-access/lab-assistant',
+    element: <AccessRequestPage initialRole="lab_assistant" />,
   },
   {
     path: '/verify-email',

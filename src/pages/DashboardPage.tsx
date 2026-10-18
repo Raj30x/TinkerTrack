@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Cpu,
@@ -11,15 +11,70 @@ import {
   CheckCircle2,
   Clock,
   Layers,
+  Package,
+  PackageCheck,
+  PackageMinus,
+  AlertTriangle,
+  RefreshCw,
+  Loader2,
+  TrendingDown,
+  BarChart3,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
+import { MetricCard } from '@/components/common/MetricCard';
+import { reportsService, type DashboardMetrics } from '@/services/reports';
+
+// ─── Metric definitions ───────────────────────────────────────────────────────
+
+const METRIC_DEFINITIONS = {
+  active_component_types:
+    'Total distinct component types (SKUs) that are marked active in the catalog.',
+  total_physical_units:
+    'Sum of all physical units on-hand across every active component type.',
+  total_available_units:
+    'Sum of units currently available to be borrowed (not reserved or issued).',
+  total_reserved_units:
+    'Sum of units reserved against approved borrow requests awaiting physical issuance.',
+  low_stock_count:
+    'Active components where available quantity is above zero but at or below the configured minimum threshold.',
+  pending_requests:
+    'Borrow requests submitted by students that are awaiting staff review and approval.',
+  issued_items:
+    'Borrow requests currently in the "issued" or "partially returned" state — hardware is out of the lab.',
+  overdue_items:
+    'Issued or partially returned requests whose required return date has passed.',
+};
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 export const DashboardPage: React.FC = () => {
   const { user, profile, isAdmin, isStaff, role } = useAuth();
   const userName = user?.full_name || profile?.full_name || 'Laboratory Member';
+
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [isLoadingMetrics, setIsLoadingMetrics] = useState(false);
+  const [metricsError, setMetricsError] = useState<string | null>(null);
+
+  const loadMetrics = useCallback(async () => {
+    if (!isStaff) return;
+    setIsLoadingMetrics(true);
+    setMetricsError(null);
+    try {
+      const data = await reportsService.fetchDashboardMetrics();
+      setMetrics(data);
+    } catch (err: unknown) {
+      setMetricsError(err instanceof Error ? err.message : 'Failed to load metrics.');
+    } finally {
+      setIsLoadingMetrics(false);
+    }
+  }, [isStaff]);
+
+  useEffect(() => {
+    loadMetrics();
+  }, [loadMetrics]);
 
   const getRoleLabel = () => {
     switch (role) {
@@ -53,7 +108,116 @@ export const DashboardPage: React.FC = () => {
             {profile?.department ? ` • ${profile.department}` : ''}.
           </p>
         </div>
+        {isStaff && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={loadMetrics}
+            disabled={isLoadingMetrics}
+            className="text-xs self-start sm:self-center"
+          >
+            <RefreshCw className={`mr-2 h-3.5 w-3.5 ${isLoadingMetrics ? 'animate-spin' : ''}`} />
+            Refresh Metrics
+          </Button>
+        )}
       </div>
+
+      {/* Live Dashboard Metrics — Staff Only */}
+      {isStaff && (
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Live Laboratory Metrics
+            </h2>
+            {metrics?.generated_at && (
+              <span className="text-[10px] text-muted-foreground font-mono">
+                Updated {new Date(metrics.generated_at).toLocaleTimeString()}
+              </span>
+            )}
+          </div>
+
+          {isLoadingMetrics && !metrics && (
+            <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span className="text-xs font-mono">Querying database metrics…</span>
+            </div>
+          )}
+
+          {metricsError && (
+            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+              <span className="font-semibold">Metrics unavailable:</span> {metricsError}
+            </div>
+          )}
+
+          {metrics && (
+            <>
+              {/* Row 1: Inventory metrics */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 mb-3">
+                <MetricCard
+                  title="Active Component Types"
+                  value={metrics.active_component_types.toLocaleString()}
+                  description={METRIC_DEFINITIONS.active_component_types}
+                  icon={Cpu}
+                  highlight="default"
+                />
+                <MetricCard
+                  title="Total Physical Units"
+                  value={metrics.total_physical_units.toLocaleString()}
+                  description={METRIC_DEFINITIONS.total_physical_units}
+                  icon={Package}
+                  highlight="default"
+                />
+                <MetricCard
+                  title="Available Units"
+                  value={metrics.total_available_units.toLocaleString()}
+                  description={METRIC_DEFINITIONS.total_available_units}
+                  icon={PackageCheck}
+                  highlight="success"
+                />
+                <MetricCard
+                  title="Reserved Units"
+                  value={metrics.total_reserved_units.toLocaleString()}
+                  description={METRIC_DEFINITIONS.total_reserved_units}
+                  icon={PackageMinus}
+                  highlight={metrics.total_reserved_units > 0 ? 'warning' : 'default'}
+                />
+              </div>
+
+              {/* Row 2: Operational metrics */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <MetricCard
+                  title="Low Stock"
+                  value={metrics.low_stock_count.toLocaleString()}
+                  description={METRIC_DEFINITIONS.low_stock_count}
+                  icon={TrendingDown}
+                  highlight={metrics.low_stock_count > 0 ? 'warning' : 'default'}
+                />
+                <MetricCard
+                  title="Pending Requests"
+                  value={metrics.pending_requests.toLocaleString()}
+                  description={METRIC_DEFINITIONS.pending_requests}
+                  icon={ClipboardList}
+                  highlight={metrics.pending_requests > 0 ? 'warning' : 'default'}
+                />
+                <MetricCard
+                  title="Currently Issued"
+                  value={metrics.issued_items.toLocaleString()}
+                  description={METRIC_DEFINITIONS.issued_items}
+                  icon={BarChart3}
+                  highlight={metrics.issued_items > 0 ? 'default' : 'default'}
+                />
+                <MetricCard
+                  title="Overdue Returns"
+                  value={metrics.overdue_items.toLocaleString()}
+                  description={METRIC_DEFINITIONS.overdue_items}
+                  icon={AlertTriangle}
+                  highlight={metrics.overdue_items > 0 ? 'danger' : 'default'}
+                />
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       {/* Core Laboratory Modules — Role-based */}
       <div>
@@ -177,53 +341,38 @@ export const DashboardPage: React.FC = () => {
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary font-mono text-[11px]">
-                    1
-                  </span>
-                  <span>Browse Catalog</span>
+              {[
+                {
+                  step: '1',
+                  title: 'Browse Catalog',
+                  desc: 'Explore available sensors, ICs, dev boards, and verify in-stock quantities.',
+                },
+                {
+                  step: '2',
+                  title: 'Submit Request',
+                  desc: 'Add components to a single borrow request with your project purpose and expected return date.',
+                },
+                {
+                  step: '3',
+                  title: 'Collect Hardware',
+                  desc: 'Once approved by staff, collect your components from the laboratory counter.',
+                },
+                {
+                  step: '4',
+                  title: 'Return on Time',
+                  desc: 'Return hardware on or before your return date to keep your borrowing privileges active.',
+                },
+              ].map(({ step, title, desc }) => (
+                <div key={step} className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
+                  <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary font-mono text-[11px]">
+                      {step}
+                    </span>
+                    <span>{title}</span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">{desc}</p>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Explore available sensors, ICs, dev boards, and verify in-stock quantities.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary font-mono text-[11px]">
-                    2
-                  </span>
-                  <span>Submit Request</span>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Add components to a single borrow request with your project purpose and expected return date.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary font-mono text-[11px]">
-                    3
-                  </span>
-                  <span>Collect Hardware</span>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Once approved by staff, collect your components from the laboratory counter.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary font-mono text-[11px]">
-                    4
-                  </span>
-                  <span>Return on Time</span>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Return hardware on or before your return date to keep your borrowing privileges active.
-                </p>
-              </div>
+              ))}
             </div>
           </CardContent>
         </Card>
