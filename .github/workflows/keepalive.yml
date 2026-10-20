@@ -2,7 +2,7 @@ name: Supabase Keep Alive
 
 on:
   schedule:
-    - cron: '17 0 * * *'
+    - cron: '0 0 * * *' # Runs daily at midnight UTC
   workflow_dispatch:
 
 jobs:
@@ -11,12 +11,8 @@ jobs:
 
     steps:
       - name: Ping Supabase Database
-        env:
-          SUPABASE_URL: https://ougfhbawsenagjcoscje.supabase.co
-          SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-
         run: |
-          curl --fail --silent --show-error \
-            "$SUPABASE_URL/rest/v1/components?select=id&limit=1" \
-            -H "apikey: $SUPABASE_KEY" \
-            -H "Authorization: Bearer $SUPABASE_KEY"
+          curl -i -X GET 'https://ougfhbawsenagjcoscje.supabase.co/rest/v1/components?select=id&limit=1' \
+            -H 'apikey: ${{ secrets.SUPABASE_ANON_KEY }}' \
+            -H 'Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}'
+
