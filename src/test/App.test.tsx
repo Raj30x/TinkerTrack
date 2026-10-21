@@ -89,9 +89,9 @@ describe('TinkerTrack Application Shell', () => {
     expect(screen.getAllByText('User Management').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Reports & Audit').length).toBeGreaterThan(0);
 
-    // Heading on dashboard
+    // Heading on dashboard - Check for Lab Health section which is always present
     await waitFor(() => {
-      expect(screen.getByText('Inventory Overview')).toBeInTheDocument();
+      expect(screen.getByText('Lab Health')).toBeInTheDocument();
     });
   });
 

@@ -23,12 +23,10 @@ import {
   Undo2,
   Boxes,
   ShieldCheck,
-  TrendingUp,
   ChevronRight,
   ExternalLink,
   CircleAlert,
   Sparkles,
-  GraduationCap,
   CalendarDays,
   Target,
   Timer,
@@ -40,6 +38,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
+import { MagneticButton } from '@/components/common/MagneticButton';
+import { PulsingDot, FloatingElement, ShimmerBar } from '@/components/common/MotionPrimitives';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { reportsService } from '@/services/reports';
 import type { TransactionReportRow } from '@/services/reports';
@@ -62,12 +62,6 @@ function fmtDate(iso: string | null | undefined) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-function compactTime(iso: string | null | undefined) {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 function fuelPct(a: number, min: number) { return min > 0 ? Math.min(100, Math.round((a / min) * 100)) : 100; }
 function greeting() {
@@ -100,19 +94,6 @@ const itemVariants = {
   hidden: { opacity: 0, y: 10 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.42, ease: [0.16, 1, 0.3, 1] as const } },
 };
-
-// ── tiny atoms ────────────────────────────────────────────────────────────
-const Eyebrow: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-    {children}
-  </span>
-);
-const SectionLabel: React.FC<{ children: React.ReactNode; action?: React.ReactNode }> = ({ children, action }) => (
-  <div className="flex items-center justify-between px-0.5">
-    <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</h2>
-    {action}
-  </div>
-);
 
 // ════════════════════════════════════════════════════════════════════════════
 export const DashboardPage: React.FC = () => {
@@ -223,210 +204,580 @@ export const DashboardPage: React.FC = () => {
   const todayShort = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' });
 
   return (
-    <div className="dashboard-frame p-4 sm:p-5 lg:p-6">
-    <motion.div variants={containerVariants} initial="hidden" animate="visible" className="space-y-7">
-
-      {/* ━━ Hero — framed, heavier border than Auth cards ━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      <motion.div variants={itemVariants} className="dashboard-card relative overflow-hidden rounded-[1.5rem] bg-card">
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -right-16 -top-16 h-[420px] w-[520px] rounded-full bg-[radial-gradient(ellipse_at_center,hsl(221_83%_40%_/_0.07),transparent_65%)] dark:bg-[radial-gradient(ellipse_at_center,hsl(217_91%_60%_/_0.11),transparent_68%)]" />
-          <div className="absolute -bottom-24 -left-20 hidden h-[320px] w-[420px] rounded-full bg-[radial-gradient(ellipse_at_center,hsl(38_92%_50%_/_0.06),transparent_65%)] sm:block" />
-        </div>
-
-        <div className="relative flex flex-col gap-6 p-6 sm:p-7 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Eyebrow><GraduationCap className="h-3 w-3 text-primary" />Student workspace</Eyebrow>
-              <Badge variant="outline" className="rounded-full border-border bg-muted/40 px-2.5 py-0.5 font-mono text-[11px] capitalize">
-                {roleLabel}
-              </Badge>
-              {m?.generated_at && <span className="hidden font-mono text-[11px] text-muted-foreground/60 sm:inline">Updated {compactTime(m.generated_at)}</span>}
-            </div>
-
-            <h1 className="mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Inventory Overview</h1>
-            <p className="mt-1.5 text-[24px] font-[750] leading-none tracking-[-0.03em] text-foreground sm:text-[28px]">
-              {greeting()}, {firstName} <span className="inline-block align-baseline text-[20px]">—</span> <span className="font-normal text-muted-foreground">{todayLong.split(',')[0]}</span>
-            </p>
-            <p className="mt-2 max-w-[62ch] text-[13px] leading-relaxed text-muted-foreground">
-              {isStaff
-                ? 'Lab at a glance. Loans, stock health, and the review queue — one calm surface.'
-                : `Your lab workload for ${todayLong}. Stay on top of loans and due dates.`}
-              <span className="ml-1 hidden text-muted-foreground/60 sm:inline">Signed in as <span className="font-semibold text-foreground">{userName}</span>{profile?.department ? ` · ${profile.department}` : ''}</span>
-            </p>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button variant="outline" size="sm" onClick={refreshAll} disabled={metricsQ.isFetching} className="h-8 gap-1.5 rounded-full border-border bg-card text-xs">
-                <RefreshCw className={`h-3.5 w-3.5 ${metricsQ.isFetching ? 'animate-spin' : ''}`} /> Refresh
-              </Button>
-              <span className="hidden items-center gap-1.5 font-mono text-[11px] text-muted-foreground/60 sm:inline-flex">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" /> Live
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/30 px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
-                <CalendarDays className="h-3 w-3" /> {todayShort}
-              </span>
-            </div>
+    <div className="min-h-[100dvh] p-4 sm:p-5 lg:p-6">
+      <motion.div variants={containerVariants} initial="hidden" animate="visible" className="mx-auto max-w-[1400px] space-y-8">
+        
+        {/* ━━ HERO — Asymmetric Split Layout (DESIGN_VARIANCE: 8) ━━━━━━━━━━━━━━━━━━━ */}
+        <motion.section variants={itemVariants} className="relative overflow-hidden rounded-[2.5rem] border border-blue-200 bg-white shadow-[0_20px_40px_-15px_rgba(15,23,42,0.08)] dark:border-blue-900/40 dark:bg-slate-900">
+          {/* Background radial gradients matching blue theme */}
+          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+            <div className="absolute -right-32 top-0 h-[600px] w-[600px] rounded-full bg-[radial-gradient(ellipse_at_center,hsl(221_83%_53%_/_0.08),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,hsl(217_91%_60%_/_0.12),transparent_70%)]" />
+            <div className="absolute -left-24 bottom-0 h-[500px] w-[500px] rounded-full bg-[radial-gradient(ellipse_at_center,hsl(199_89%_48%_/_0.06),transparent_68%)] dark:bg-[radial-gradient(ellipse_at_center,hsl(199_89%_48%_/_0.08),transparent_68%)]" />
           </div>
 
-          {/* Today strip — compact, not noisy */}
-          <div className="shrink-0 rounded-2xl border border-border bg-background p-4 sm:min-w-[320px] lg:max-w-[360px]">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Today at a glance</p>
-              <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground ring-1 ring-border">{todayShort}</span>
+          <div className="relative grid min-h-[380px] grid-cols-1 gap-8 p-8 sm:p-10 lg:grid-cols-[1.4fr_1fr]">
+            {/* Left — Content (Left-aligned, anti-center bias) */}
+            <div className="flex flex-col justify-center">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <motion.div
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 100, damping: 20, delay: 0.2 }}
+                  className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3 py-1.5 backdrop-blur dark:border-blue-900/40 dark:bg-blue-950/30"
+                >
+                  <PulsingDot className="bg-primary" />
+                  <span className="font-display text-xs font-bold uppercase tracking-[0.15em] text-primary">Live System</span>
+                </motion.div>
+                <Badge variant="outline" className="rounded-full border-blue-200 bg-white/60 px-3 py-1 font-mono text-[11px] font-semibold capitalize backdrop-blur dark:border-blue-900/40 dark:bg-slate-800/60">
+                  {roleLabel}
+                </Badge>
+              </div>
+
+              {/* Premium Typography — tracking-tighter, no Inter */}
+              <motion.h1
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+                className="mt-6 font-display text-4xl font-[800] leading-none tracking-tighter text-foreground md:text-5xl lg:text-6xl"
+              >
+                {greeting()},<br />
+                <span className="bg-gradient-to-br from-primary to-primary/60 bg-clip-text text-transparent">{firstName}</span>
+              </motion.h1>
+              
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.5, delay: 0.3 }}
+                className="mt-4 max-w-[65ch] text-base leading-relaxed text-muted-foreground"
+              >
+                {isStaff
+                  ? 'Command center for lab operations. Review loan requests, track stock health, and manage hardware distribution from a unified workspace.'
+                  : `Your electronics lab workspace for ${todayLong.split(',')[0]}. Submit loan requests, track approvals, and manage your active hardware loans.`}
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.4 }}
+                className="mt-6 flex flex-wrap items-center gap-3"
+              >
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={refreshAll} 
+                  disabled={metricsQ.isFetching} 
+                  className="h-9 gap-2 rounded-full border-blue-200 bg-white/80 text-xs font-semibold backdrop-blur transition hover:border-primary hover:bg-primary hover:text-white dark:border-blue-900/40 dark:bg-slate-800/60"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${metricsQ.isFetching ? 'animate-spin' : ''}`} />
+                  Refresh Data
+                </Button>
+                <div className="flex items-center gap-2 rounded-full border border-blue-200 bg-white/60 px-3 py-1.5 backdrop-blur dark:border-blue-900/40 dark:bg-slate-800/40">
+                  <CalendarDays className="h-3.5 w-3.5 text-primary" />
+                  <span className="font-mono text-xs font-medium text-foreground">{todayShort}</span>
+                </div>
+              </motion.div>
+
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5 }}
+                className="mt-4 text-xs text-muted-foreground/70"
+              >
+                Signed in as <span className="font-semibold text-foreground">{userName}</span>
+                {profile?.department && <span> · {profile.department}</span>}
+              </motion.p>
             </div>
+
+            {/* Right — Today's Snapshot (Elevated card) */}
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.25 }}
+              className="flex items-center"
+            >
+              <div className="w-full rounded-[2.5rem] border border-blue-200 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.08)] dark:border-blue-900/40 dark:bg-slate-800/80">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-display text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">Today</h2>
+                  <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono text-[11px] font-bold text-primary dark:border-blue-900/40 dark:bg-blue-950/30">
+                    {todayShort}
+                  </span>
+                </div>
+                
+                {metricsQ.isLoading ? (
+                  <div className="mt-4 grid grid-cols-3 gap-3">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <Skeleton key={i} className="h-24 rounded-2xl" />
+                    ))}
+                  </div>
+                ) : m ? (
+                  <div className="mt-4 grid grid-cols-3 gap-3">
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.5, type: 'spring', stiffness: 100, damping: 20 }}
+                      className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-4 text-center dark:border-blue-900/30 dark:from-blue-950/20 dark:to-slate-800"
+                    >
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Pending</p>
+                      <p className="mt-2 font-mono text-2xl font-[900] leading-none text-foreground">{fmt(m.pending_requests)}</p>
+                      <p className="mt-1.5 text-[11px] leading-none text-muted-foreground">{m.pending_requests === 0 ? 'All clear' : 'Awaiting review'}</p>
+                    </motion.div>
+
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.6, type: 'spring', stiffness: 100, damping: 20 }}
+                      className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-white p-4 text-center dark:border-blue-900/30 dark:from-blue-950/20 dark:to-slate-800"
+                    >
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Active</p>
+                      <p className="mt-2 font-mono text-2xl font-[900] leading-none text-foreground">{fmt(m.issued_items)}</p>
+                      <p className="mt-1.5 text-[11px] leading-none text-muted-foreground">{m.overdue_items > 0 ? `${fmt(m.overdue_items)} overdue` : 'On schedule'}</p>
+                    </motion.div>
+
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.7, type: 'spring', stiffness: 100, damping: 20 }}
+                      className={[
+                        'relative overflow-hidden rounded-2xl border p-4 text-center',
+                        m.overdue_items > 0
+                          ? 'border-rose-200 bg-gradient-to-br from-rose-50 to-white dark:border-rose-900/30 dark:from-rose-950/20 dark:to-slate-800'
+                          : 'border-blue-100 bg-gradient-to-br from-blue-50 to-white dark:border-blue-900/30 dark:from-blue-950/20 dark:to-slate-800',
+                      ].join(' ')}
+                    >
+                      {m.overdue_items > 0 && <ShimmerBar className="absolute inset-0 opacity-30" />}
+                      <p className={[
+                        'text-[10px] font-bold uppercase tracking-wider',
+                        m.overdue_items > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground',
+                      ].join(' ')}>
+                        Overdue
+                      </p>
+                      <p className={[
+                        'mt-2 font-mono text-2xl font-[900] leading-none',
+                        m.overdue_items > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-foreground',
+                      ].join(' ')}>
+                        {fmt(m.overdue_items)}
+                      </p>
+                      <p className={[
+                        'mt-1.5 text-[11px] leading-none',
+                        m.overdue_items > 0 ? 'text-rose-600/80 dark:text-rose-400/80' : 'text-muted-foreground',
+                      ].join(' ')}>
+                        {m.overdue_items > 0 ? 'Needs attention' : 'None'}
+                      </p>
+                    </motion.div>
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-2xl border border-dashed border-blue-200 bg-blue-50/30 p-6 text-center text-xs text-muted-foreground dark:border-blue-900/30 dark:bg-blue-950/10">
+                    Data unavailable. Connect to view live metrics.
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        </motion.section>
+
+        {/* Offline notice */}
+        {!configured && (
+          <motion.div variants={itemVariants}>
+            <Card className="border-dashed border-blue-200 bg-blue-50/20 dark:border-blue-900/30 dark:bg-blue-950/10">
+              <CardContent className="py-10 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-blue-200 bg-white shadow-sm dark:border-blue-900/40 dark:bg-slate-800">
+                  <Activity className="h-5 w-5 text-primary" />
+                </div>
+                <p className="mt-4 font-display text-sm font-bold text-foreground">Service temporarily unavailable</p>
+                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground">
+                  Your workspace will populate automatically when the connection is restored.
+                </p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {/* ━━ LAB HEALTH — Bento Grid (asymmetric, perpetual motion) ━━━━━━━━━━━━━━━━ */}
+        {configured && (
+          <motion.section variants={itemVariants} className="space-y-4">
+            <div className="flex items-center justify-between px-1">
+              <h2 className="font-display text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                Lab Health
+              </h2>
+              <div className="flex items-center gap-2">
+                <PulsingDot className="bg-emerald-500" />
+                <span className="font-mono text-[11px] font-medium text-muted-foreground">Live Metrics</span>
+              </div>
+            </div>
+
             {metricsQ.isLoading ? (
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-[72px] rounded-2xl" />)}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-[200px] rounded-[2.5rem]" />
+                ))}
+              </div>
+            ) : metricsQ.isError ? (
+              <div className="rounded-[2.5rem] border border-blue-200 bg-white p-6 dark:border-blue-900/40 dark:bg-slate-900">
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-sm text-muted-foreground">Could not load metrics.</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 rounded-full border-blue-200 text-xs dark:border-blue-900/40"
+                    onClick={() => void metricsQ.refetch()}
+                  >
+                    Retry
+                  </Button>
+                </div>
               </div>
             ) : m ? (
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                <div className="rounded-2xl border border-border bg-card p-3 text-center">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Pending</p>
-                  <p className="mt-1 font-mono text-lg font-bold leading-none text-foreground">{fmt(m.pending_requests)}</p>
-                  <p className="mt-1 text-[11px] leading-none text-muted-foreground">{m.pending_requests === 0 ? 'Clear' : 'Needs review'}</p>
-                </div>
-                <div className="rounded-2xl border border-border bg-card p-3 text-center">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">On loan</p>
-                  <p className="mt-1 font-mono text-lg font-bold leading-none text-foreground">{fmt(m.issued_items)}</p>
-                  <p className="mt-1 text-[11px] leading-none text-muted-foreground">{m.overdue_items > 0 ? `${fmt(m.overdue_items)} overdue` : 'On track'}</p>
-                </div>
-                <div className={['rounded-2xl border p-3 text-center', m.overdue_items > 0 ? 'border-rose-200 bg-rose-50/70 dark:border-rose-900/30 dark:bg-rose-950/20' : 'border-border bg-card'].join(' ')}>
-                  <p className={['text-[10px] font-semibold uppercase tracking-wider', m.overdue_items > 0 ? 'text-rose-600 dark:text-rose-300' : 'text-muted-foreground'].join(' ')}>Overdue</p>
-                  <p className={['mt-1 font-mono text-lg font-bold leading-none', m.overdue_items > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-foreground'].join(' ')}>{fmt(m.overdue_items)}</p>
-                  <p className={['mt-1 text-[11px] leading-none', m.overdue_items > 0 ? 'text-rose-600/80 dark:text-rose-300/70' : 'text-muted-foreground'].join(' ')}>{m.overdue_items > 0 ? 'Action needed' : 'None'}</p>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3 rounded-2xl border border-dashed border-border bg-card p-4 text-center text-xs text-muted-foreground">Data unavailable — connect to view live inventory.</div>
-            )}
-          </div>
-        </div>
-      </motion.div>
+              <motion.div 
+                className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"
+                variants={containerVariants}
+                initial="hidden"
+                animate="visible"
+              >
+                {/* Catalog Card — Largest, 2x height on desktop */}
+                <motion.div
+                  variants={itemVariants}
+                  className="group relative overflow-hidden rounded-[2.5rem] border border-blue-200 bg-white p-8 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-blue-900/40 dark:bg-slate-800 md:col-span-1 md:row-span-2"
+                >
+                  {/* Radial gradient background */}
+                  <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[radial-gradient(ellipse_at_center,hsl(221_83%_53%_/_0.1),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,hsl(217_91%_60%_/_0.15),transparent_70%)]" />
+                  
+                  <div className="relative">
+                    <div className="flex items-center gap-2.5">
+                      <FloatingElement delay={0.2}>
+                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
+                          <Boxes className="h-5 w-5" />
+                        </div>
+                      </FloatingElement>
+                      <div>
+                        <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                          Catalog
+                        </p>
+                        <p className="font-mono text-[11px] text-muted-foreground/70">Component SKUs</p>
+                      </div>
+                    </div>
 
-      {/* Offline notice */}
-      {!configured && (
-        <motion.div variants={itemVariants}>
-          <Card className="border-dashed border-border/80 bg-muted/20">
-            <CardContent className="py-10 text-center">
-              <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-card shadow-sm ring-1 ring-border">
-                <Activity className="h-4 w-4 text-muted-foreground" />
-              </div>
-              <p className="mt-3 text-sm font-semibold text-foreground">Service temporarily unavailable</p>
-              <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">Your workspace will populate automatically when the connection is restored.</p>
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
+                    <div className="mt-8">
+                      <p className="font-mono text-5xl font-[900] leading-none tracking-tighter text-foreground">
+                        {fmt(m.active_component_types)}
+                      </p>
+                      <p className="mt-2 text-sm font-medium text-muted-foreground">
+                        Active SKU types
+                      </p>
+                    </div>
 
-      {/* ━━ Lab health — 4 metrics, one row, no repetition ━━━━━━━━━━━━━━━━━━━ */}
-      {configured && (
-        <motion.section variants={itemVariants} className="space-y-3">
-          <SectionLabel action={<span className="hidden items-center gap-1 font-mono text-[11px] text-muted-foreground/60 sm:inline-flex"><TrendingUp className="h-3 w-3" /> Live</span>}>
-            Lab health
-          </SectionLabel>
-          {metricsQ.isLoading ? (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="rounded-2xl border border-border bg-card p-5"><Skeleton className="h-4 w-20 rounded-full" /><Skeleton className="mt-4 h-7 w-16" /><Skeleton className="mt-3 h-1.5 w-full rounded-full" /></div>
-              ))}
-            </div>
-          ) : metricsQ.isError ? (
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">Could not load metrics.</p>
-                <Button variant="outline" size="sm" className="h-8 rounded-full px-3 text-xs" onClick={() => void metricsQ.refetch()}>Retry</Button>
-              </div>
-            </div>
-          ) : m ? (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div className="dashboard-card group relative overflow-hidden rounded-2xl bg-card p-5">
-                <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[radial-gradient(ellipse_at_center,hsl(221_83%_40%_/_0.06),transparent_70%)]" />
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"><Boxes className="h-3.5 w-3.5 text-primary" /> Catalog</p>
-                <p className="mt-2 font-mono text-[26px] font-[800] leading-none tracking-tighter text-foreground">{fmt(m.active_component_types)} <span className="text-sm font-medium tracking-normal text-muted-foreground">SKUs</span></p>
-                <p className="mt-1 text-xs text-muted-foreground"><span className="font-mono font-semibold text-foreground">{fmt(m.total_physical_units)}</span> units · {healthPct}% stocked</p>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-                  <motion.div initial={{ width: 0 }} animate={{ width: `${healthPct}%` }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} className="h-full bg-foreground" />
-                </div>
-                <p className="mt-1.5 font-mono text-[11px] text-muted-foreground/70">{fmt(m.active_component_types - m.low_stock_count)} stable · {fmt(m.low_stock_count)} at risk</p>
-              </div>
+                    <div className="mt-6 space-y-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Total units</span>
+                        <span className="font-mono font-bold text-foreground">{fmt(m.total_physical_units)}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Health score</span>
+                        <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{healthPct}%</span>
+                      </div>
+                    </div>
 
-              <div className="dashboard-card rounded-2xl bg-card p-5">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Available</p>
-                <p className="mt-3 font-mono text-2xl font-bold leading-none tracking-tight text-foreground">{fmt(m.total_available_units)}</p>
-                <p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">{m.total_physical_units ? `${availPct}% of stock` : 'No stock'}</p>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div initial={{ width: 0 }} animate={{ width: `${availPct}%` }} transition={{ duration: 0.8 }} className="h-full bg-emerald-500" /></div>
-              </div>
+                    <div className="mt-6">
+                      <div className="mb-2 flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Stock status</span>
+                        <span className="font-mono font-semibold text-foreground">{fmt(m.active_component_types - m.low_stock_count)} / {fmt(m.active_component_types)}</span>
+                      </div>
+                      <div className="relative h-2 overflow-hidden rounded-full bg-blue-100 dark:bg-slate-700">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${healthPct}%` }}
+                          transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
+                          className="h-full rounded-full bg-gradient-to-r from-primary to-primary/70"
+                        />
+                      </div>
+                      <p className="mt-2 font-mono text-[11px] text-muted-foreground">
+                        {fmt(m.low_stock_count)} below threshold
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
 
-              <div className="dashboard-card rounded-2xl bg-card p-5">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"><span className="h-2 w-2 rounded-full bg-amber-500" /> Reserved</p>
-                <p className="mt-3 font-mono text-2xl font-bold leading-none tracking-tight text-foreground">{fmt(m.total_reserved_units)}</p>
-                <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">{m.total_physical_units ? `${reservedPct}% on loan` : '—'}</p>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div initial={{ width: 0 }} animate={{ width: `${reservedPct}%` }} transition={{ duration: 0.8, delay: 0.08 }} className="h-full bg-amber-500" /></div>
-              </div>
+                {/* Available Units */}
+                <motion.div
+                  variants={itemVariants}
+                  className="group relative overflow-hidden rounded-[2.5rem] border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-emerald-900/30 dark:from-emerald-950/20 dark:to-slate-800"
+                >
+                  <div className="relative">
+                    <div className="flex items-center gap-2">
+                      <PulsingDot className="bg-emerald-500" />
+                      <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-emerald-700 dark:text-emerald-400">
+                        Available
+                      </p>
+                    </div>
+                    <p className="mt-4 font-mono text-4xl font-[900] leading-none tracking-tighter text-foreground">
+                      {fmt(m.total_available_units)}
+                    </p>
+                    <p className="mt-2 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                      {availPct}% of total stock
+                    </p>
+                    <div className="mt-4 h-2 overflow-hidden rounded-full bg-emerald-100 dark:bg-slate-700">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${availPct}%` }}
+                        transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.4 }}
+                        className="h-full rounded-full bg-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </motion.div>
 
-              <div className={['dashboard-card rounded-2xl p-5', m.low_stock_count > 0 ? 'border-amber-200/70 bg-amber-50/40 dark:border-amber-900/30 dark:bg-amber-950/15' : 'bg-card'].join(' ')}>
-                <p className={['flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider', m.low_stock_count > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'].join(' ')}><CircleAlert className="h-3.5 w-3.5" /> Low stock</p>
-                <p className="mt-3 font-mono text-2xl font-bold leading-none tracking-tight text-foreground">{fmt(m.low_stock_count)}</p>
-                <p className="mt-1 text-xs text-muted-foreground">SKUs ≤ threshold</p>
-                <Link to="/inventory" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:underline dark:text-amber-300">
-                  View inventory <ChevronRight className="h-3 w-3" />
-                </Link>
-              </div>
-            </div>
-          ) : null}
-        </motion.section>
-      )}
+                {/* Reserved Units */}
+                <motion.div
+                  variants={itemVariants}
+                  className="group relative overflow-hidden rounded-[2.5rem] border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-amber-900/30 dark:from-amber-950/20 dark:to-slate-800"
+                >
+                  <div className="relative">
+                    <div className="flex items-center gap-2">
+                      <motion.span
+                        animate={{
+                          scale: [1, 1.2, 1],
+                          opacity: [0.7, 1, 0.7],
+                        }}
+                        transition={{
+                          duration: 2,
+                          repeat: Infinity,
+                          ease: 'easeInOut',
+                        }}
+                        className="inline-block h-2 w-2 rounded-full bg-amber-500"
+                      />
+                      <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-amber-700 dark:text-amber-400">
+                        Reserved
+                      </p>
+                    </div>
+                    <p className="mt-4 font-mono text-4xl font-[900] leading-none tracking-tighter text-foreground">
+                      {fmt(m.total_reserved_units)}
+                    </p>
+                    <p className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+                      {reservedPct}% on loan
+                    </p>
+                    <div className="mt-4 h-2 overflow-hidden rounded-full bg-amber-100 dark:bg-slate-700">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${reservedPct}%` }}
+                        transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.5 }}
+                        className="h-full rounded-full bg-amber-500"
+                      />
+                    </div>
+                  </div>
+                </motion.div>
 
-      {/* ━━ Quick actions — single row, restrained ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
-      <motion.section variants={itemVariants} className="space-y-3">
-        <SectionLabel>Quick actions</SectionLabel>
-        {isStaff ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Link to="/borrowing" className="group relative flex items-center gap-3 overflow-hidden rounded-2xl border border-foreground bg-foreground p-4 text-background shadow-sm transition hover:bg-foreground/90">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/10"><ClipboardList className="h-5 w-5" /></span>
-              <div className="min-w-0 flex-1"><p className="text-sm font-semibold leading-none">Loan queue</p><p className="mt-1 truncate text-xs text-white/70">{m ? `${fmt(m.pending_requests)} pending` : 'Review & issue'}</p></div>
-              <ArrowRight className="h-4 w-4 shrink-0 opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
-            </Link>
-            <Link to="/inventory" className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-foreground/10 hover:shadow-sm">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"><Plus className="h-5 w-5" /></span>
-              <div className="min-w-0 flex-1"><p className="text-sm font-semibold leading-none text-foreground">Receive stock</p><p className="mt-1 text-xs text-muted-foreground">Log incoming units</p></div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition group-hover:translate-x-0.5" />
-            </Link>
-            <Link to="/inventory" className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-foreground/10 hover:shadow-sm">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"><Search className="h-5 w-5" /></span>
-              <div className="min-w-0 flex-1"><p className="text-sm font-semibold leading-none text-foreground">Browse catalog</p><p className="mt-1 text-xs text-muted-foreground">SKUs & bins</p></div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition group-hover:translate-x-0.5" />
-            </Link>
-            <Link to="/reports" className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-foreground/10 hover:shadow-sm">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"><FileBarChart className="h-5 w-5" /></span>
-              <div className="min-w-0 flex-1"><p className="text-sm font-semibold leading-none text-foreground">Reports</p><p className="mt-1 text-xs text-muted-foreground">Export CSV</p></div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition group-hover:translate-x-0.5" />
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Link to="/borrowing" className="group relative flex items-center gap-3 overflow-hidden rounded-2xl border border-foreground bg-foreground p-4 text-background shadow-sm transition hover:bg-foreground/90">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/10"><Plus className="h-5 w-5" /></span>
-              <div className="min-w-0 flex-1"><p className="text-sm font-semibold leading-none">New request</p><p className="mt-1 text-xs text-white/70">Borrow components</p></div>
-              <ArrowRight className="h-4 w-4 shrink-0 opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
-            </Link>
-            <Link to="/inventory" className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-foreground/10 hover:shadow-sm">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"><Search className="h-5 w-5" /></span>
-              <div className="min-w-0 flex-1"><p className="text-sm font-semibold leading-none text-foreground">Browse catalog</p><p className="mt-1 text-xs text-muted-foreground">Check availability</p></div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
-            </Link>
-            <Link to="/borrowing" className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-foreground/10 hover:shadow-sm">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"><History className="h-5 w-5" /></span>
-              <div className="min-w-0 flex-1"><p className="text-sm font-semibold leading-none text-foreground">My loans</p><p className="mt-1 text-xs text-muted-foreground">Track status</p></div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
-            </Link>
-            <Link to="/inventory" className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-foreground/10 hover:shadow-sm">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground"><Cpu className="h-5 w-5" /></span>
-              <div className="min-w-0 flex-1"><p className="text-sm font-semibold leading-none text-foreground">Find components</p><p className="mt-1 text-xs text-muted-foreground">Storage bins</p></div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
-            </Link>
-          </div>
+                {/* Low Stock Alert */}
+                <motion.div
+                  variants={itemVariants}
+                  className={[
+                    'group relative overflow-hidden rounded-[2.5rem] border p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06)]',
+                    m.low_stock_count > 0
+                      ? 'border-rose-200 bg-gradient-to-br from-rose-50 to-white dark:border-rose-900/30 dark:from-rose-950/20 dark:to-slate-800'
+                      : 'border-blue-200 bg-gradient-to-br from-blue-50 to-white dark:border-blue-900/30 dark:from-blue-950/20 dark:to-slate-800',
+                  ].join(' ')}
+                >
+                  {m.low_stock_count > 0 && (
+                    <div className="pointer-events-none absolute inset-0">
+                      <ShimmerBar className="opacity-20" />
+                    </div>
+                  )}
+                  <div className="relative">
+                    <div className="flex items-center gap-2">
+                      <CircleAlert className={[
+                        'h-4 w-4',
+                        m.low_stock_count > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground',
+                      ].join(' ')} />
+                      <p className={[
+                        'font-display text-xs font-bold uppercase tracking-[0.15em]',
+                        m.low_stock_count > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-muted-foreground',
+                      ].join(' ')}>
+                        Low Stock
+                      </p>
+                    </div>
+                    <p className={[
+                      'mt-4 font-mono text-4xl font-[900] leading-none tracking-tighter',
+                      m.low_stock_count > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-foreground',
+                    ].join(' ')}>
+                      {fmt(m.low_stock_count)}
+                    </p>
+                    <p className="mt-2 text-xs font-medium text-muted-foreground">
+                      SKUs below threshold
+                    </p>
+                    {m.low_stock_count > 0 && (
+                      <Link
+                        to="/inventory"
+                        className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 hover:underline dark:text-rose-400"
+                      >
+                        View inventory <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
+                  </div>
+                </motion.div>
+              </motion.div>
+            ) : null}
+          </motion.section>
         )}
-      </motion.section>
+
+        {/* ━━ QUICK ACTIONS — Magnetic Hover + Liquid Glass ━━━━━━━━━━━━━━━━━━━━━━ */}
+        <motion.section variants={itemVariants} className="space-y-4">
+          <div className="px-1">
+            <h2 className="font-display text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">
+              Quick Actions
+            </h2>
+          </div>
+
+          {isStaff ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Primary CTA — Magnetic + Gradient */}
+              <MagneticButton strength={0.2}>
+                <Link
+                  to="/borrowing"
+                  className="group relative flex h-full items-center gap-4 overflow-hidden rounded-[2.5rem] border border-primary bg-gradient-to-br from-primary to-primary/80 p-6 text-white shadow-[0_8px_24px_rgba(15,23,42,0.12),0_0_0_1px_rgba(255,255,255,0.1)_inset] transition hover:shadow-[0_12px_32px_rgba(15,23,42,0.18),0_0_0_1px_rgba(255,255,255,0.1)_inset] dark:from-primary dark:to-primary/90"
+                >
+                  {/* Liquid glass inner border */}
+                  <div className="pointer-events-none absolute inset-0 rounded-[2.5rem] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" />
+                  
+                  <FloatingElement delay={0.3}>
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm">
+                      <ClipboardList className="h-6 w-6" />
+                    </div>
+                  </FloatingElement>
+                  
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-bold leading-tight">Loan Queue</p>
+                    <p className="mt-1 text-xs text-white/80">
+                      {m ? `${fmt(m.pending_requests)} pending` : 'Review & issue'}
+                    </p>
+                  </div>
+                  
+                  <ArrowRight className="h-5 w-5 shrink-0 opacity-70 transition group-hover:translate-x-1 group-hover:opacity-100" />
+                </Link>
+              </MagneticButton>
+
+              {/* Secondary actions with liquid glass */}
+              <MagneticButton strength={0.15}>
+                <Link
+                  to="/inventory"
+                  className="group flex h-full items-center gap-4 rounded-[2.5rem] border border-blue-200 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06),0_0_0_1px_rgba(255,255,255,0.6)_inset] transition hover:border-primary/30 hover:shadow-[0_12px_32px_rgba(15,23,42,0.10)] dark:border-blue-900/40 dark:bg-slate-800/80 dark:shadow-[0_8px_24px_rgba(15,23,42,0.12),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
+                >
+                  <div className="pointer-events-none absolute inset-0 rounded-[2.5rem] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-primary dark:bg-blue-950/30">
+                    <Plus className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-bold leading-tight text-foreground">Receive Stock</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Log incoming units</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition group-hover:translate-x-1 group-hover:text-foreground" />
+                </Link>
+              </MagneticButton>
+
+              <MagneticButton strength={0.15}>
+                <Link
+                  to="/inventory"
+                  className="group flex h-full items-center gap-4 rounded-[2.5rem] border border-blue-200 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06),0_0_0_1px_rgba(255,255,255,0.6)_inset] transition hover:border-primary/30 hover:shadow-[0_12px_32px_rgba(15,23,42,0.10)] dark:border-blue-900/40 dark:bg-slate-800/80 dark:shadow-[0_8px_24px_rgba(15,23,42,0.12),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
+                >
+                  <div className="pointer-events-none absolute inset-0 rounded-[2.5rem] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-primary dark:bg-blue-950/30">
+                    <Search className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-bold leading-tight text-foreground">Browse Catalog</p>
+                    <p className="mt-1 text-xs text-muted-foreground">SKUs & bins</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition group-hover:translate-x-1 group-hover:text-foreground" />
+                </Link>
+              </MagneticButton>
+
+              <MagneticButton strength={0.15}>
+                <Link
+                  to="/reports"
+                  className="group flex h-full items-center gap-4 rounded-[2.5rem] border border-blue-200 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06),0_0_0_1px_rgba(255,255,255,0.6)_inset] transition hover:border-primary/30 hover:shadow-[0_12px_32px_rgba(15,23,42,0.10)] dark:border-blue-900/40 dark:bg-slate-800/80 dark:shadow-[0_8px_24px_rgba(15,23,42,0.12),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
+                >
+                  <div className="pointer-events-none absolute inset-0 rounded-[2.5rem] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-primary dark:bg-blue-950/30">
+                    <FileBarChart className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-bold leading-tight text-foreground">Reports</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Export CSV</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition group-hover:translate-x-1 group-hover:text-foreground" />
+                </Link>
+              </MagneticButton>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <MagneticButton strength={0.2}>
+                <Link
+                  to="/borrowing"
+                  className="group relative flex h-full items-center gap-4 overflow-hidden rounded-[2.5rem] border border-primary bg-gradient-to-br from-primary to-primary/80 p-6 text-white shadow-[0_8px_24px_rgba(15,23,42,0.12),0_0_0_1px_rgba(255,255,255,0.1)_inset] transition hover:shadow-[0_12px_32px_rgba(15,23,42,0.18),0_0_0_1px_rgba(255,255,255,0.1)_inset] dark:from-primary dark:to-primary/90"
+                >
+                  <div className="pointer-events-none absolute inset-0 rounded-[2.5rem] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" />
+                  <FloatingElement delay={0.3}>
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm">
+                      <Plus className="h-6 w-6" />
+                    </div>
+                  </FloatingElement>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-bold leading-tight">New Request</p>
+                    <p className="mt-1 text-xs text-white/80">Borrow components</p>
+                  </div>
+                  <ArrowRight className="h-5 w-5 shrink-0 opacity-70 transition group-hover:translate-x-1 group-hover:opacity-100" />
+                </Link>
+              </MagneticButton>
+
+              <MagneticButton strength={0.15}>
+                <Link
+                  to="/inventory"
+                  className="group flex h-full items-center gap-4 rounded-[2.5rem] border border-blue-200 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06),0_0_0_1px_rgba(255,255,255,0.6)_inset] transition hover:border-primary/30 hover:shadow-[0_12px_32px_rgba(15,23,42,0.10)] dark:border-blue-900/40 dark:bg-slate-800/80 dark:shadow-[0_8px_24px_rgba(15,23,42,0.12),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
+                >
+                  <div className="pointer-events-none absolute inset-0 rounded-[2.5rem] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-primary dark:bg-blue-950/30">
+                    <Search className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-bold leading-tight text-foreground">Browse Catalog</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Check availability</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition group-hover:translate-x-1 group-hover:text-foreground" />
+                </Link>
+              </MagneticButton>
+
+              <MagneticButton strength={0.15}>
+                <Link
+                  to="/borrowing"
+                  className="group flex h-full items-center gap-4 rounded-[2.5rem] border border-blue-200 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06),0_0_0_1px_rgba(255,255,255,0.6)_inset] transition hover:border-primary/30 hover:shadow-[0_12px_32px_rgba(15,23,42,0.10)] dark:border-blue-900/40 dark:bg-slate-800/80 dark:shadow-[0_8px_24px_rgba(15,23,42,0.12),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
+                >
+                  <div className="pointer-events-none absolute inset-0 rounded-[2.5rem] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-primary dark:bg-blue-950/30">
+                    <History className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-bold leading-tight text-foreground">My Loans</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Track status</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition group-hover:translate-x-1 group-hover:text-foreground" />
+                </Link>
+              </MagneticButton>
+
+              <MagneticButton strength={0.15}>
+                <Link
+                  to="/inventory"
+                  className="group flex h-full items-center gap-4 rounded-[2.5rem] border border-blue-200 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.06),0_0_0_1px_rgba(255,255,255,0.6)_inset] transition hover:border-primary/30 hover:shadow-[0_12px_32px_rgba(15,23,42,0.10)] dark:border-blue-900/40 dark:bg-slate-800/80 dark:shadow-[0_8px_24px_rgba(15,23,42,0.12),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
+                >
+                  <div className="pointer-events-none absolute inset-0 rounded-[2.5rem] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]" />
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-primary dark:bg-blue-950/30">
+                    <Cpu className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-bold leading-tight text-foreground">Find Components</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Storage bins</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 transition group-hover:translate-x-1 group-hover:text-foreground" />
+                </Link>
+              </MagneticButton>
+            </div>
+          )}
+        </motion.section>
 
       {/* ━━ Main layout: 2:1 — workload left, activity right ━━━━━━━━━━━━━━━━ */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 gap-6 lg:grid-cols-3">

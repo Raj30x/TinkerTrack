@@ -147,12 +147,12 @@ html:not(.dark) body {
 
 /* ── Dashboard frame — outer layout border matching login theme ── */
 .dashboard-frame {
-  @apply rounded-[1.5rem] border border-blue-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06),0_12px_32px_rgba(15,23,42,0.06)] dark:border-blue-900/40 dark:bg-slate-900;
+  @apply rounded-[2.5rem] border border-blue-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06),0_12px_32px_rgba(15,23,42,0.06)] dark:border-blue-900/40 dark:bg-slate-900;
 }
 
-/* ── Dashboard cards — visible blue-300 border matching login inputs + elevation ── */
+/* ── Dashboard cards — visible blue-200 border matching login theme + elevation ── */
 .dashboard-card {
-  @apply rounded-2xl border border-blue-300 bg-card shadow-[0_1px_3px_rgba(15,23,42,0.08),0_8px_24px_rgba(15,23,42,0.06)] dark:border-blue-900/40;
+  @apply rounded-[2.5rem] border border-blue-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-blue-900/40 dark:bg-slate-800;
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }

@@ -307,7 +307,8 @@ describe('DashboardPage', () => {
   it('renders page header with lab overview title', async () => {
     renderDashboard();
     await waitFor(() => {
-      expect(screen.getByText('Inventory Overview')).toBeInTheDocument();
+      // Check for hero section content that's always present
+      expect(screen.getByText('Live System')).toBeInTheDocument();
     });
   });
 
