@@ -3,7 +3,7 @@ import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { useTheme } from '@/features/theme';
 
 /**
- * Institutional auth backdrop — faint, blurred lab slideshow.
+ * Auth backdrop — faint, blurred lab slideshow.
  * Local images served from /public (copied to dist on build).
  * Place files at: public/images/auth/lab-1.webp ... lab-4.webp
  */

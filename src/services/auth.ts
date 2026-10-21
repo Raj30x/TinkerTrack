@@ -8,12 +8,12 @@ export interface AuthResponse<T = unknown> {
 }
 
 /**
- * Institutional Authentication & User Profile Service Layer
+ * Authentication and user profile service.
  * All operations interact directly with Supabase Auth and RLS-protected database tables.
  */
 export const authService = {
   /**
-   * Authenticate with institutional credentials.
+   * Authenticate with email and password.
    */
   async signIn(values: LoginFormValues) {
     if (!isSupabaseConfigured) {
@@ -62,7 +62,7 @@ export const authService = {
 
     if (!profile) {
       await this.signOut();
-      throw new Error('Institutional user profile not found. Please contact the laboratory administrator.');
+      throw new Error('User profile not found. Contact the laboratory administrator.');
     }
 
     if (targetRole && profile.role !== targetRole) {
@@ -86,7 +86,7 @@ export const authService = {
 
   /**
    * Register a new user account.
-   * By institutional policy and database constraints, new accounts are strictly defaulted to 'student'.
+   * New accounts always default to the 'student' role.
    */
   async signUp(values: RegisterFormValues) {
     if (!isSupabaseConfigured) {
@@ -109,7 +109,7 @@ export const authService = {
     if (error) {
       if (error.message.includes('Database error saving new user')) {
         throw new Error(
-          'Institutional registration error: could not automatically provision profile. Please verify your details or contact your lab administrator.'
+          'Registration error: could not create the user profile. Verify your details or contact the lab administrator.'
         );
       }
       throw error;

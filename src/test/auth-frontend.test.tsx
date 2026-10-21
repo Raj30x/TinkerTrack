@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -122,7 +122,7 @@ describe('Frontend Authentication Components', () => {
       await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
       await waitFor(() => {
-        expect(screen.getByText(/valid institutional email address/i)).toBeInTheDocument();
+        expect(screen.getByText(/valid email address/i)).toBeInTheDocument();
       });
       expect(authCtx.signIn).not.toHaveBeenCalled();
     });
@@ -164,7 +164,7 @@ describe('Frontend Authentication Components', () => {
         </AuthContext.Provider>
       );
 
-      // Verify no role dropdown or selection exists — all users register equally
+      // Verify no role dropdown or selection exists â€” all users register equally
       expect(screen.queryByLabelText(/role/i)).not.toBeInTheDocument();
       expect(screen.queryByRole('combobox', { name: /role/i })).not.toBeInTheDocument();
 
@@ -186,7 +186,7 @@ describe('Frontend Authentication Components', () => {
       );
 
       await user.type(screen.getByLabelText(/full name/i), 'Ada Lovelace');
-      await user.type(screen.getByLabelText(/institutional email/i), 'ada@university.edu');
+      await user.type(screen.getByLabelText(/email address/i), 'ada@university.edu');
       await user.type(screen.getByLabelText(/^password/i), 'Password123!');
       await user.type(screen.getByLabelText(/confirm password/i), 'Mismatch999!');
       await user.click(screen.getByRole('button', { name: /create account/i }));
@@ -211,7 +211,7 @@ describe('Frontend Authentication Components', () => {
       );
 
       await user.type(screen.getByLabelText(/full name/i), 'Ada Lovelace');
-      await user.type(screen.getByLabelText(/institutional email/i), 'ada@university.edu');
+      await user.type(screen.getByLabelText(/email address/i), 'ada@university.edu');
       await user.type(screen.getByLabelText(/student.*id/i), 'STU-2026-999');
       await user.type(screen.getByLabelText(/department/i), 'Computer Engineering');
       await user.type(screen.getByLabelText(/^password/i), 'Password123!');

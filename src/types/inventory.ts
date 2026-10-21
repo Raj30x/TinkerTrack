@@ -20,7 +20,7 @@ export interface ComponentWithRelations extends ComponentRow {
 }
 
 /**
- * Calculates standardized institutional component stock status.
+ * Calculates standardized component stock status.
  *
  * Rules:
  * - 'discontinued': Component deactivated (is_active = false)

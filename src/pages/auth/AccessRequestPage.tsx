@@ -42,7 +42,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
 
   const isFaculty = targetRole === 'faculty';
   const roleTitle = isFaculty ? 'Faculty' : 'Lab Assistant';
-  const roleBadge = isFaculty ? 'Academic Tier' : 'Staff Tier';
+  const roleBadge = isFaculty ? 'Faculty' : 'Lab Assistant';
   const IconComponent = isFaculty ? School : Wrench;
 
   const {
@@ -96,14 +96,14 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
                 Pending Administrator Review
               </Badge>
               <CardDescription className="text-xs mt-2">
-                Your request for <span className="font-semibold text-foreground">{roleTitle}</span> privileges has been recorded in the institutional queue.
+                Your request for <span className="font-semibold text-foreground">{roleTitle}</span> access is awaiting administrator review.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="rounded-md border border-border bg-muted/40 p-3 text-left text-xs space-y-1">
                 <p className="font-semibold text-foreground">What happens next?</p>
                 <p className="text-muted-foreground text-[11px] leading-relaxed">
-                  A laboratory administrator will verify your departmental affiliation and provision your account. You will receive activation updates at <span className="font-mono text-foreground font-semibold">{submittedEmail}</span>.
+                  An administrator will verify your details and set up your account. You will receive updates at <span className="font-mono text-foreground font-semibold">{submittedEmail}</span>.
                 </p>
               </div>
 
@@ -139,7 +139,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
             Request {roleTitle} Access
           </h1>
           <p className="mt-1 text-xs text-muted-foreground font-mono">
-            TinkerTrack Electronics Laboratory
+            TinkerTrack
           </p>
         </div>
 
@@ -148,7 +148,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
           <CardHeader className="pb-4">
             <div className="flex items-center justify-between">
               <CardTitle className="text-lg font-semibold text-foreground">
-                Institutional Access Application
+                Request access
               </CardTitle>
               <Badge variant="secondary" className="text-[10px] uppercase font-mono">
                 {roleBadge}
@@ -156,8 +156,8 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
             </div>
             <CardDescription className="text-xs">
               {isFaculty
-                ? 'Faculty members may request access for course component allocation and capstone lab supervision.'
-                : 'Laboratory assistants may request access for routine stock receipts, inventory checkouts, and hardware returns.'}
+                ? 'Request access for course component allocation and lab supervision.'
+                : 'Request access for stock receipts, inventory checkouts, and hardware returns.'}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -165,9 +165,9 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
             <div className="mb-4 flex items-start gap-2.5 rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-foreground">
               <ShieldCheck className="h-4 w-4 shrink-0 text-primary mt-0.5" />
               <div className="space-y-0.5">
-                <span className="font-semibold text-primary">Administrative Review Required:</span>
+                <span className="font-semibold text-primary">Administrative review required:</span>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Submitting this request does not automatically grant privileges. An authorized Laboratory Administrator will review and approve your credentials.
+                  Submitting this request does not grant access automatically. An administrator will review it before your account is set up.
                 </p>
               </div>
             </div>
@@ -211,10 +211,10 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
                 )}
               </div>
 
-              {/* Institutional Email */}
+              {/* Email */}
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-medium">
-                  Institutional Email <span className="text-destructive">*</span>
+                  Email address <span className="text-destructive">*</span>
                 </Label>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
@@ -316,11 +316,11 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Submitting Access Request...
+                    Submitting...
                   </>
                 ) : (
                   <>
-                    Submit Access Application
+                    Submit request
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </>
                 )}
@@ -333,18 +333,17 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
                 to={isFaculty ? '/login/faculty' : '/login/lab-assistant'}
                 className="font-semibold text-primary hover:underline"
               >
-                Sign In to {roleTitle} Portal
+                Sign in to {roleTitle} Portal
               </Link>
             </div>
           </CardContent>
         </Card>
 
         {/* Return to Portals Link */}
-        <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+        <div className="text-xs text-muted-foreground px-1">
           <Link to="/auth" className="text-primary hover:underline font-medium">
             &larr; Return to All Portals
           </Link>
-          <span className="font-mono text-[10px]">Institutional Workflow</span>
         </div>
       </div>
     </div>

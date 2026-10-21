@@ -7,7 +7,7 @@ interface AuthBrandHeaderProps {
 }
 
 /**
- * Bold institutional brand header used on all auth screens.
+ * Brand header used on all auth screens.
  * No pill/background behind text — high-contrast type with theme-aware
  * text-shadow so it stays legible over the blurred lab photo in both
  * light and dark mode. Uses Outfit (font-display) for the wordmark.

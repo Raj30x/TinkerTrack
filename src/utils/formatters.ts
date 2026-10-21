@@ -1,5 +1,5 @@
 /**
- * Formats a number with comma separators for institutional presentation
+ * Formats a number with comma separators for display
  */
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat('en-US').format(value);

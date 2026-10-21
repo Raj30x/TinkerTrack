@@ -113,7 +113,7 @@ describe('Phase 3 Database Authorization & RLS Migration Invariants', () => {
 
 /**
  * Role-Based Access Control (RBAC) Logic Matrix Verification
- * Tests the exact logic of RLS predicates across all four supported institutional roles.
+ * Tests the exact logic of RLS predicates across all four supported roles.
  */
 describe('Role-Based Access Control (RBAC) Permissions Matrix', () => {
   interface UserContext {
@@ -246,7 +246,7 @@ describe('Role-Based Access Control (RBAC) Permissions Matrix', () => {
     });
   });
 
-  describe('Faculty Permissions & Restrictions (Explicit Governance)', () => {
+  describe('Faculty Permissions & Restrictions (Explicit Rules)', () => {
     it('allows reading catalog records and viewing inventory for course planning', () => {
       expect(canSelectComponents(facultyMember)).toBe(true);
     });

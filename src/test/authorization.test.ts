@@ -22,7 +22,7 @@ describe('Role & Authorization Schemas', () => {
     expect((parsed as Record<string, unknown>).role).toBeUndefined();
   });
 
-  it('validates all canonical institutional user roles', () => {
+  it('validates all canonical user roles', () => {
     const validRoles: UserRole[] = ['admin', 'lab_assistant', 'faculty', 'student'];
     expect(validRoles).toHaveLength(4);
     expect(validRoles).toContain('student');

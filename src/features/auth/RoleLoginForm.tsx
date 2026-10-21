@@ -49,7 +49,7 @@ interface RoleConfig {
 const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
   student: {
     title: 'Student Portal',
-    badge: 'Student Tier',
+    badge: 'Student',
     badgeVariant: 'outline',
     description: 'Sign in to access the electronics component catalog, request item loans, and view active checkouts.',
     icon: GraduationCap,
@@ -64,9 +64,9 @@ const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
   },
   faculty: {
     title: 'Faculty Portal',
-    badge: 'Academic Tier',
+    badge: 'Faculty',
     badgeVariant: 'secondary',
-    description: 'Sign in to manage academic course hardware kits, reserve components for design projects, and supervise labs.',
+    description: 'Sign in to reserve components for courses and projects, and supervise lab sessions.',
     icon: School,
     iconBg: 'bg-blue-500/10',
     iconColor: 'text-blue-600 dark:text-blue-400',
@@ -79,7 +79,7 @@ const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
   },
   lab_assistant: {
     title: 'Lab Assistant Portal',
-    badge: 'Staff Tier',
+    badge: 'Lab Assistant',
     badgeVariant: 'secondary',
     description: 'Sign in to record stock receipts, handle routine inventory checkouts, inspect returned hardware, and adjust stock.',
     icon: Wrench,
@@ -94,13 +94,13 @@ const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
   },
   admin: {
     title: 'Administrator Portal',
-    badge: 'Admin Tier',
+    badge: 'Administrator',
     badgeVariant: 'default',
-    description: 'Authorized laboratory administrators only. Operations are recorded in institutional audit logs.',
+    description: 'Administrator accounts only. All actions are recorded in the audit log.',
     icon: ShieldAlert,
     iconBg: 'bg-destructive/10',
     iconColor: 'text-destructive',
-    adminNotice: 'Administrator accounts are strictly provisioned by existing administrators. Public registration is prohibited.',
+    adminNotice: 'Administrator accounts are created by existing administrators. Self-registration is not available.',
     landingPath: '/inventory',
   },
 };
@@ -159,7 +159,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
       await signIn(values, targetRole);
       navigate(from, { replace: true });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Invalid institutional email or password.';
+      const message = err instanceof Error ? err.message : 'Invalid email or password.';
       setAuthError(message);
 
       // Check if error contains role mismatch indication
@@ -186,7 +186,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
             {config.title}
           </h1>
           <p className="mt-1 text-xs text-muted-foreground font-mono">
-            TinkerTrack Electronics Laboratory System
+            TinkerTrack
           </p>
         </div>
 
@@ -215,7 +215,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="font-semibold">Role Authorization Mismatch</p>
+                    <p className="font-semibold">Wrong portal</p>
                     <p className="text-[11px] leading-relaxed">
                       Your credentials belong to the{' '}
                       <span className="font-mono font-bold capitalize">{mismatchedRole.replace('_', ' ')}</span> portal.
@@ -245,7 +245,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
               {/* Email Input */}
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-medium">
-                  Institutional Email
+                  Email address
                 </Label>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
@@ -322,11 +322,11 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Verifying Credentials...
+                    Signing in...
                   </>
                 ) : (
                   <>
-                    Sign In to TinkerTrack
+                    Sign in
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </>
                 )}
@@ -353,11 +353,10 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
         </Card>
 
         {/* Portal Switcher Link */}
-        <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+        <div className="text-xs text-muted-foreground px-1">
           <Link to="/auth" className="text-primary hover:underline font-medium">
             &larr; Return to All Portals
           </Link>
-          <span className="font-mono text-[10px]">RLS Protected</span>
         </div>
       </div>
     </div>

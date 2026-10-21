@@ -61,7 +61,7 @@ export const VerifyEmailPage: React.FC = () => {
           </div>
           <CardTitle className="mt-3 text-[17px] font-semibold">Check your email</CardTitle>
           <CardDescription className="mx-auto max-w-[32ch] text-xs leading-relaxed">
-            We sent a confirmation link to your institutional inbox. Open it to verify your account and continue to sign in.
+            We sent a confirmation link to your email. Open it to verify your account and continue to sign in.
           </CardDescription>
         </CardHeader>
 
@@ -81,7 +81,7 @@ export const VerifyEmailPage: React.FC = () => {
             <p className="flex gap-2">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
-                Supabase email confirmation is enabled — your account stays inactive until you click the link in the email. Check <span className="font-medium text-foreground">Spam / Promotions</span> if you don&apos;t see it within a minute.
+                Your account stays inactive until you click the link in the email. Check <span className="font-medium text-foreground">Spam / Promotions</span> if you don&apos;t see it within a minute.
               </span>
             </p>
           </div>

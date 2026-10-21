@@ -171,7 +171,7 @@ export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
           <DialogDescription className="text-xs text-muted-foreground">
             {isEditMode
               ? 'Update technical specifications, storage bins, manufacturer info, or threshold settings.'
-              : 'Add an authentic hardware component to the institutional laboratory inventory.'}
+              : 'Add a component to the inventory catalog.'}
           </DialogDescription>
         </DialogHeader>
 

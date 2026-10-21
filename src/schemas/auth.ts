@@ -1,7 +1,7 @@
-import { z } from 'zod';
+﻿import { z } from 'zod';
 
 export const loginSchema = z.object({
-  email: z.string().email('Please enter a valid institutional email address'),
+  email: z.string().email('Enter a valid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
@@ -9,7 +9,7 @@ export type LoginFormValues = z.infer<typeof loginSchema>;
 
 export const registerSchema = z
   .object({
-    email: z.string().email('Please enter a valid institutional email address'),
+    email: z.string().email('Enter a valid email address'),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters')
@@ -28,7 +28,7 @@ export const registerSchema = z
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email('Please enter a valid institutional email address'),
+  email: z.string().email('Enter a valid email address'),
 });
 
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
@@ -63,7 +63,7 @@ export type StudentRegisterFormValues = RegisterFormValues;
 
 export const accessRequestSchema = z.object({
   full_name: z.string().min(2, 'Full name is required').max(100),
-  email: z.string().email('Please enter a valid institutional email address'),
+  email: z.string().email('Enter a valid email address'),
   requested_role: z.enum(['faculty', 'lab_assistant'], {
     errorMap: () => ({ message: 'Please select an authorized role' }),
   }),
