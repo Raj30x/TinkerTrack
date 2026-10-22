@@ -64,7 +64,7 @@ export const RegisterPage: React.FC = () => {
         <CardHeader className="pb-4 pt-6">
           <CardTitle className="text-[17px] font-semibold tracking-tight">Create account</CardTitle>
           <CardDescription className="text-xs leading-relaxed">
-            Use your institutional email — you&apos;ll verify it before signing in.
+            Enter your email — you&apos;ll verify it before signing in.
           </CardDescription>
         </CardHeader>
 
@@ -98,7 +98,7 @@ export const RegisterPage: React.FC = () => {
             {/* Email */}
             <div className="space-y-1.5">
               <Label htmlFor="email" className="text-xs font-medium">
-                Institutional email <span className="text-destructive">*</span>
+                Email address <span className="text-destructive">*</span>
               </Label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

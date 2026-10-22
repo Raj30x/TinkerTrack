@@ -88,14 +88,14 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
   });
 
   describe('TASK 1: AuthLandingPage', () => {
-    it('renders all four distinct institutional portals', () => {
+    it('renders all four role portals', () => {
       render(
         <MemoryRouter>
           <AuthLandingPage />
         </MemoryRouter>
       );
 
-      expect(screen.getByText('TinkerTrack Laboratory Portals')).toBeInTheDocument();
+      expect(screen.getByText('TinkerTrack Laboratory')).toBeInTheDocument();
       expect(screen.getByText('Student Portal')).toBeInTheDocument();
       expect(screen.getByText('Faculty Portal')).toBeInTheDocument();
       expect(screen.getByText('Lab Assistant Portal')).toBeInTheDocument();
@@ -108,12 +108,12 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       expect(screen.getByRole('link', { name: /administrator sign in/i })).toHaveAttribute('href', '/login/admin');
 
       // Check registration & access request links
-      expect(screen.getByRole('link', { name: /new student\? register account/i })).toHaveAttribute('href', '/register/student');
-      expect(screen.getByRole('link', { name: /need faculty access\? request access/i })).toHaveAttribute('href', '/request-access/faculty');
-      expect(screen.getByRole('link', { name: /assigned as assistant\? request access/i })).toHaveAttribute('href', '/request-access/lab-assistant');
+      expect(screen.getByRole('link', { name: /new student\? create an account/i })).toHaveAttribute('href', '/register/student');
+      expect(screen.getByRole('link', { name: /need faculty access\? submit a request/i })).toHaveAttribute('href', '/request-access/faculty');
+      expect(screen.getByRole('link', { name: /assigned as an assistant\? submit a request/i })).toHaveAttribute('href', '/request-access/lab-assistant');
 
       // Check administrator portal has no public registration
-      expect(screen.getByText(/accounts provisioned by active lab administrators only/i)).toBeInTheDocument();
+      expect(screen.getByText(/accounts are created by existing administrators/i)).toBeInTheDocument();
     });
   });
 
@@ -131,19 +131,19 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       );
 
       expect(screen.getByText('Student Account Registration')).toBeInTheDocument();
-      expect(screen.getByText('Student Tier')).toBeInTheDocument();
+      expect(screen.getByText('Student')).toBeInTheDocument();
 
       // Submit empty form to trigger validation errors
-      await user.click(screen.getByRole('button', { name: /create student account/i }));
+      await user.click(screen.getByRole('button', { name: /create account/i }));
 
       await waitFor(() => {
         expect(screen.getByText(/full name is required/i)).toBeInTheDocument();
-        expect(screen.getByText(/please enter a valid institutional email/i)).toBeInTheDocument();
+        expect(screen.getByText(/enter a valid email address/i)).toBeInTheDocument();
         expect(screen.getByText(/password must be at least 8 characters/i)).toBeInTheDocument();
       });
     });
 
-    it('submits valid student registration and displays Student Tier confirmation', async () => {
+    it('submits valid student registration and displays confirmation', async () => {
       const user = userEvent.setup();
       const authCtx = createMockAuthContext({
         signUp: vi.fn().mockResolvedValue(undefined),
@@ -158,13 +158,13 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       );
 
       await user.type(screen.getByLabelText(/full name/i), 'Grace Hopper');
-      await user.type(screen.getByLabelText(/institutional email/i), 'grace@university.edu');
+      await user.type(screen.getByLabelText(/email address/i), 'grace@university.edu');
       await user.type(screen.getByLabelText(/student id/i), 'STU-2026-042');
       await user.type(screen.getByLabelText(/department/i), 'Computer Science');
       await user.type(screen.getByLabelText(/^password/i), 'SecurePass123');
       await user.type(screen.getByLabelText(/confirm password/i), 'SecurePass123');
 
-      await user.click(screen.getByRole('button', { name: /create student account/i }));
+      await user.click(screen.getByRole('button', { name: /create account/i }));
 
       await waitFor(() => {
         expect(authCtx.signUp).toHaveBeenCalledWith({
@@ -176,7 +176,7 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
           confirmPassword: 'SecurePass123',
         });
         expect(screen.getByText('Student Account Registered')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: /proceed to student login/i })).toHaveAttribute('href', '/login/student');
+        expect(screen.getByRole('link', { name: /go to student sign in/i })).toHaveAttribute('href', '/login/student');
       });
     });
   });
@@ -209,15 +209,15 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       );
 
       expect(screen.getByText('Request Faculty Access')).toBeInTheDocument();
-      expect(screen.getByText('Academic Tier')).toBeInTheDocument();
+      expect(screen.getByText('Faculty')).toBeInTheDocument();
 
       await user.type(screen.getByLabelText(/full name/i), 'Prof. Donald Knuth');
-      await user.type(screen.getByLabelText(/institutional email/i), 'knuth@university.edu');
+      await user.type(screen.getByLabelText(/email address/i), 'knuth@university.edu');
       await user.type(screen.getByLabelText(/faculty \/ employee id/i), 'FAC-9001');
       await user.type(screen.getByLabelText(/department/i), 'Computer Science');
       await user.type(screen.getByLabelText(/justification/i), 'Teaching EE201 introductory hardware laboratory courses.');
 
-      await user.click(screen.getByRole('button', { name: /submit access application/i }));
+      await user.click(screen.getByRole('button', { name: /submit request/i }));
 
       await waitFor(() => {
         expect(authService.submitAccessRequest).toHaveBeenCalledWith(
@@ -242,7 +242,7 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       );
 
       expect(screen.getByText('Request Lab Assistant Access')).toBeInTheDocument();
-      expect(screen.getByText('Staff Tier')).toBeInTheDocument();
+      expect(screen.getByText('Lab Assistant')).toBeInTheDocument();
     });
   });
 
@@ -259,12 +259,12 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       );
 
       expect(screen.getByText('Administrator Portal')).toBeInTheDocument();
-      expect(screen.getByText('Admin Tier')).toBeInTheDocument();
+      expect(screen.getByText('Administrator')).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /register/i })).not.toBeInTheDocument();
-      expect(screen.getByText(/administrator accounts are strictly provisioned by existing administrators/i)).toBeInTheDocument();
+      expect(screen.getByText(/administrator accounts are created by existing administrators/i)).toBeInTheDocument();
     });
 
-    it('renders Faculty login with Academic Tier badge and access request action', () => {
+    it('renders Faculty login with role badge and access request action', () => {
       const authCtx = createMockAuthContext();
 
       render(
@@ -276,14 +276,14 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       );
 
       expect(screen.getByText('Faculty Portal')).toBeInTheDocument();
-      expect(screen.getByText('Academic Tier')).toBeInTheDocument();
+      expect(screen.getByText('Faculty')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /submit access request/i })).toHaveAttribute(
         'href',
         '/request-access/faculty'
       );
     });
 
-    it('renders Lab Assistant login with Staff Tier badge and access request action', () => {
+    it('renders Lab Assistant login with role badge and access request action', () => {
       const authCtx = createMockAuthContext();
 
       render(
@@ -295,7 +295,7 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       );
 
       expect(screen.getByText('Lab Assistant Portal')).toBeInTheDocument();
-      expect(screen.getByText('Staff Tier')).toBeInTheDocument();
+      expect(screen.getByText('Lab Assistant')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /submit access request/i })).toHaveAttribute(
         'href',
         '/request-access/lab-assistant'
@@ -318,9 +318,9 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
         </AuthContext.Provider>
       );
 
-      await user.type(screen.getByLabelText(/institutional email/i), 'student@university.edu');
+      await user.type(screen.getByLabelText(/email address/i), 'student@university.edu');
       await user.type(screen.getByLabelText(/^password/i), 'Password123');
-      await user.click(screen.getByRole('button', { name: /sign in to tinkertrack/i }));
+      await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
       await waitFor(() => {
         expect(authCtx.signIn).toHaveBeenCalledWith(
@@ -328,7 +328,7 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
           'admin'
         );
         // Confirms role mismatch rejection alert is displayed with link to correct portal
-        expect(screen.getByText(/role authorization mismatch/i)).toBeInTheDocument();
+        expect(screen.getByText(/wrong portal/i)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /go to student portal/i })).toHaveAttribute('href', '/login/student');
       });
     });
@@ -347,9 +347,9 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
         </AuthContext.Provider>
       );
 
-      await user.type(screen.getByLabelText(/institutional email/i), 'student@university.edu');
+      await user.type(screen.getByLabelText(/email address/i), 'student@university.edu');
       await user.type(screen.getByLabelText(/^password/i), 'StudentPass123');
-      await user.click(screen.getByRole('button', { name: /sign in to tinkertrack/i }));
+      await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
       await waitFor(() => {
         expect(authCtx.signIn).toHaveBeenCalledWith(

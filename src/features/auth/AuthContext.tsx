@@ -144,11 +144,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await loadUserProfile(authedUser.id, authedUser.user_metadata, authedUser.email);
         }
       }
-      toast.success('Authentication successful', {
-        description: 'Welcome back to the TinkerTrack Laboratory System.',
+      toast.success('Signed in', {
+        description: 'Welcome back.',
       });
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Invalid institutional credentials';
+      const message = err instanceof Error ? err.message : 'Invalid email or password';
       toast.error('Authentication failed', {
         description: message,
       });
@@ -169,11 +169,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       if (needsEmailConfirmation) {
         toast.success('Check your email', {
-          description: 'We sent a confirmation link to your institutional inbox.',
+          description: 'We sent a confirmation link to your email address.',
         });
       } else {
         toast.success('Registration successful', {
-          description: 'Account created with Student privileges.',
+          description: 'Your account was created as a Student.',
         });
       }
       return { needsEmailConfirmation };
@@ -207,7 +207,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(null);
       setProfile(null);
       toast.info('Signed out', {
-        description: 'Your laboratory session has ended safely.',
+        description: 'You have been signed out.',
       });
     } catch (err: unknown) {
       console.error('Sign out error:', err);
@@ -218,7 +218,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await authService.resetPasswordForEmail(email);
       toast.success('Recovery link sent', {
-        description: 'Check your institutional inbox for password reset instructions.',
+        description: 'Check your email for password reset instructions.',
       });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Password recovery request failed';
@@ -233,7 +233,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await authService.updateUserPassword(password);
       toast.success('Password updated', {
-        description: 'Your laboratory access password has been updated securely.',
+        description: 'Your password has been updated.',
       });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to update password';

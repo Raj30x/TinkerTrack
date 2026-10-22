@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ComponentCatalog } from '@/features/inventory/ComponentCatalog';
@@ -139,39 +140,45 @@ describe('Role-Based Strict Visibility Across Modules', () => {
 
   describe('Dashboard Role-Based Module Cards', () => {
     it('regular users only see Component Inventory and Borrowing Requests cards', () => {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       render(
-        <AuthContext.Provider value={createMockAuth('student')}>
-          <MemoryRouter>
-            <DashboardPage />
-          </MemoryRouter>
-        </AuthContext.Provider>
+        <QueryClientProvider client={qc}>
+          <AuthContext.Provider value={createMockAuth('student')}>
+            <MemoryRouter>
+              <DashboardPage />
+            </MemoryRouter>
+          </AuthContext.Provider>
+        </QueryClientProvider>
       );
 
       // Permitted modules
       expect(screen.getByText('Component Inventory')).toBeInTheDocument();
       expect(screen.getByText('Borrowing Requests')).toBeInTheDocument();
-      expect(screen.getByText('Laboratory Hardware Borrowing Guidelines')).toBeInTheDocument();
+      expect(screen.getByText('Borrowing procedure')).toBeInTheDocument();
 
       // STRICTLY HIDDEN from non-staff / non-admin
       expect(screen.queryByText('User Management')).not.toBeInTheDocument();
       expect(screen.queryByText('Reports & Audit')).not.toBeInTheDocument();
-      expect(screen.queryByText('Staff Quick Reference & Operations')).not.toBeInTheDocument();
+      expect(screen.queryByText('Staff operations')).not.toBeInTheDocument();
     });
 
     it('administrators see User Management and Reports cards on Dashboard', () => {
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       render(
-        <AuthContext.Provider value={createMockAuth('admin')}>
-          <MemoryRouter>
-            <DashboardPage />
-          </MemoryRouter>
-        </AuthContext.Provider>
+        <QueryClientProvider client={qc}>
+          <AuthContext.Provider value={createMockAuth('admin')}>
+            <MemoryRouter>
+              <DashboardPage />
+            </MemoryRouter>
+          </AuthContext.Provider>
+        </QueryClientProvider>
       );
 
       expect(screen.getByText('Component Inventory')).toBeInTheDocument();
-      expect(screen.getByText('Borrowing Requests & Queue')).toBeInTheDocument();
+      expect(screen.getByText('Borrowing Requests')).toBeInTheDocument();
       expect(screen.getByText('User Management')).toBeInTheDocument();
       expect(screen.getByText('Reports & Audit')).toBeInTheDocument();
-      expect(screen.getByText('Staff Quick Reference & Operations')).toBeInTheDocument();
+      expect(screen.getByText('Staff operations')).toBeInTheDocument();
     });
   });
 

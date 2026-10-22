@@ -51,7 +51,7 @@ export const ForgotPasswordPage: React.FC = () => {
         <CardHeader className="pb-4 pt-6">
           <CardTitle className="text-[17px] font-semibold tracking-tight">Reset your password</CardTitle>
           <CardDescription className="text-xs leading-relaxed">
-            Enter your institutional email to receive a secure recovery link.
+            Enter your email to receive a password reset link.
           </CardDescription>
         </CardHeader>
         <CardContent>

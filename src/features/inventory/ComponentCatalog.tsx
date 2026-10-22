@@ -236,7 +236,7 @@ export const ComponentCatalog: React.FC = () => {
         </div>
       </div>
 
-      {/* Institutional KPI Summary Metrics Bar */}
+      {/* KPI summary metrics bar */}
       {metrics && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <Card className="bg-card shadow-sm border-border">

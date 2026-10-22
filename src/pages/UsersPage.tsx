@@ -209,7 +209,7 @@ export const UsersPage: React.FC = () => {
                 <div>
                   <CardTitle className="text-base font-semibold">Active Member Roster</CardTitle>
                   <CardDescription className="text-xs">
-                    {profiles.length} registered institutional accounts tracked in database.
+                    {profiles.length} registered accounts.
                   </CardDescription>
                 </div>
                 <div className="relative w-full sm:w-64">
@@ -471,7 +471,7 @@ export const UsersPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-primary" />
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Institutional Role Governance Guidelines
+              Role guidelines
             </CardTitle>
           </div>
         </CardHeader>
@@ -500,7 +500,7 @@ export const UsersPage: React.FC = () => {
               <span>Administrator</span>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              Full laboratory governance, approved user role modifications, system configuration, and audit logs.
+              User role changes, system configuration, and audit logs.
             </p>
           </div>
         </CardContent>

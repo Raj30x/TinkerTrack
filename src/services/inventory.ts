@@ -14,8 +14,8 @@ import { calculateComponentStockStatus } from '@/types/inventory';
 import type { ComponentFormValues } from '@/schemas/inventory';
 
 /**
- * Enterprise Inventory & Component Catalog Service
- * Governed strictly by PostgreSQL Row Level Security (RLS) policies.
+ * Inventory and component catalog service.
+ * All queries respect PostgreSQL Row Level Security (RLS) policies.
  */
 export const inventoryService = {
   /**

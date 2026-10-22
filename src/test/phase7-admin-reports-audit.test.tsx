@@ -307,7 +307,8 @@ describe('DashboardPage', () => {
   it('renders page header with lab overview title', async () => {
     renderDashboard();
     await waitFor(() => {
-      expect(screen.getByText('Electronics Lab Overview')).toBeInTheDocument();
+      // Check for hero section content that's always present
+      expect(screen.getByText('Live System')).toBeInTheDocument();
     });
   });
 
@@ -318,17 +319,17 @@ describe('DashboardPage', () => {
     });
   });
 
-  it('shows Live Laboratory Metrics section for staff', async () => {
+  it('shows staff stock sections for staff', async () => {
     renderDashboard();
     await waitFor(() => {
-      expect(screen.getByText('Live Laboratory Metrics')).toBeInTheDocument();
+      expect(screen.getByText('Low stock')).toBeInTheDocument();
     });
   });
 
-  it('does not show metrics section for student', async () => {
+  it('does not show staff stock sections for student', async () => {
     renderDashboard(mockStudentAuth);
     await waitFor(() => {
-      expect(screen.queryByText('Live Laboratory Metrics')).not.toBeInTheDocument();
+      expect(screen.queryByText('Low stock')).not.toBeInTheDocument();
     });
   });
 
@@ -342,14 +343,14 @@ describe('DashboardPage', () => {
   it('shows borrowing guidelines for student', async () => {
     renderDashboard(mockStudentAuth);
     await waitFor(() => {
-      expect(screen.getByText('Laboratory Hardware Borrowing Guidelines')).toBeInTheDocument();
+      expect(screen.getByText('Borrowing procedure')).toBeInTheDocument();
     });
   });
 
   it('shows staff quick reference for admin', async () => {
     renderDashboard();
     await waitFor(() => {
-      expect(screen.getByText('Staff Quick Reference & Operations')).toBeInTheDocument();
+      expect(screen.getByText('Staff operations')).toBeInTheDocument();
     });
   });
 });

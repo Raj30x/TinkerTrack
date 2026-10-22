@@ -89,16 +89,16 @@ export const StudentRegisterPage: React.FC = () => {
                 Student Account Registered
               </CardTitle>
               <CardDescription className="text-xs mt-1">
-                Your institutional student profile has been created with Student Tier borrowing privileges.
+                Your account has been created. You can now borrow components.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-xs text-muted-foreground leading-relaxed">
-                You can now log in using your institutional email credentials at the Student Portal to browse lab components and request item loans.
+                Sign in at the Student Portal to browse components and request loans.
               </p>
               <Button asChild className="w-full text-xs font-medium">
                 <Link to="/login/student">
-                  Proceed to Student Login
+                  Go to Student Sign In
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
@@ -121,7 +121,7 @@ export const StudentRegisterPage: React.FC = () => {
             Student Account Registration
           </h1>
           <p className="mt-1 text-xs text-muted-foreground font-mono">
-            TinkerTrack Electronics Laboratory
+            TinkerTrack
           </p>
         </div>
 
@@ -133,11 +133,11 @@ export const StudentRegisterPage: React.FC = () => {
                 Register as Student
               </CardTitle>
               <Badge variant="outline" className="text-[10px] uppercase font-mono">
-                Student Tier
+                Student
               </Badge>
             </div>
             <CardDescription className="text-xs">
-              Register for institutional borrowing privileges and lab component tracking access.
+              Create an account to browse components and request loans.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -145,9 +145,9 @@ export const StudentRegisterPage: React.FC = () => {
             <div className="mb-4 flex items-start gap-2.5 rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-foreground">
               <ShieldCheck className="h-4 w-4 shrink-0 text-primary mt-0.5" />
               <div className="space-y-0.5">
-                <span className="font-semibold text-primary">Default Role Assignment:</span>
+                <span className="font-semibold text-primary">Account role:</span>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  All self-registrations strictly receive Student privileges. Administrative or assistant roles must be granted by a lab administrator.
+                  New accounts are always created as Student accounts. Administrator and assistant roles are assigned by an administrator.
                 </p>
               </div>
             </div>
@@ -195,7 +195,7 @@ export const StudentRegisterPage: React.FC = () => {
               {/* Email */}
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-medium">
-                  Institutional Email <span className="text-destructive">*</span>
+                  Email address <span className="text-destructive">*</span>
                 </Label>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">
@@ -354,11 +354,11 @@ export const StudentRegisterPage: React.FC = () => {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Registering Student Account...
+                    Creating account...
                   </>
                 ) : (
                   <>
-                    Create Student Account
+                    Create account
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </>
                 )}
@@ -368,18 +368,17 @@ export const StudentRegisterPage: React.FC = () => {
             <div className="mt-5 border-t border-border pt-4 text-center text-xs text-muted-foreground">
               Already have an account?{' '}
               <Link to="/login/student" className="font-semibold text-primary hover:underline">
-                Student Sign In
+                Sign in
               </Link>
             </div>
           </CardContent>
         </Card>
 
         {/* Return to Portals Link */}
-        <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+        <div className="text-xs text-muted-foreground px-1">
           <Link to="/auth" className="text-primary hover:underline font-medium">
             &larr; Return to All Portals
           </Link>
-          <span className="font-mono text-[10px]">Student Self-Registration</span>
         </div>
       </div>
     </div>

@@ -57,7 +57,7 @@ export const LoginPage: React.FC = () => {
         <CardHeader className="pb-4 pt-6">
           <CardTitle className="text-[17px] font-semibold tracking-tight">Welcome back</CardTitle>
           <CardDescription className="text-xs leading-relaxed">
-            Sign in with your institutional credentials to continue.
+            Sign in to continue.
           </CardDescription>
         </CardHeader>
 

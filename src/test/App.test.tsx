@@ -73,7 +73,7 @@ describe('TinkerTrack Application Shell', () => {
     vi.clearAllMocks();
   });
 
-  it('renders institutional branding, navigation, and overview header when authenticated', async () => {
+  it('renders app branding, navigation, and overview header when authenticated', async () => {
     render(<App />);
 
     // Wait for auth initialization and application shell to mount
@@ -82,20 +82,20 @@ describe('TinkerTrack Application Shell', () => {
       expect(screen.getByText('Electronics Inventory')).toBeInTheDocument();
     });
 
-    // Core navigation items in sidebar
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    // Core navigation items in sidebar (Dashboard also appears as page title in header)
+    expect(screen.getAllByText('Dashboard').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Component Inventory').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Borrowing Requests').length).toBeGreaterThan(0);
     expect(screen.getAllByText('User Management').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Reports & Audit').length).toBeGreaterThan(0);
 
-    // Heading on dashboard
+    // Heading on dashboard - Check for Lab Health section which is always present
     await waitFor(() => {
-      expect(screen.getByText('Electronics Lab Overview')).toBeInTheDocument();
+      expect(screen.getByText('Lab Health')).toBeInTheDocument();
     });
   });
 
-  it('redirects from /requests to /borrowing seamlessly for authenticated sessions', async () => {
+  it('redirects from /requests to /borrowing for authenticated sessions', async () => {
     const memoryRouter = createMemoryRouter(routes, {
       initialEntries: ['/requests'],
     });
@@ -111,7 +111,7 @@ describe('TinkerTrack Application Shell', () => {
     });
   });
 
-  it('redirects unauthenticated access attempt to the institutional login screen', async () => {
+  it('redirects unauthenticated access attempt to the login screen', async () => {
     // Temporarily mock getSession returning null
     vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
       data: { session: null },
