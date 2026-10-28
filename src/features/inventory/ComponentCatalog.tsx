@@ -9,6 +9,9 @@ import {
   RotateCcw,
   Boxes,
   Cpu,
+  ChevronLeft,
+  ChevronRight,
+  PackageCheck,
 } from 'lucide-react';
 import type {
   ComponentWithRelations,
@@ -37,6 +40,18 @@ import { StockAdjustmentDialog } from './StockAdjustmentDialog';
 import { DeactivateConfirmDialog } from './DeactivateConfirmDialog';
 import { LowStockSummary } from './LowStockSummary';
 import { toast } from 'sonner';
+
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+// Quick stock filters. Same values the service already understands.
+const AVAILABILITY_CHIPS: { value: string; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'in_stock', label: 'In stock' },
+  { value: 'low_stock', label: 'Running low' },
+  { value: 'out_of_stock', label: 'Out of stock' },
+  { value: 'inactive', label: 'Inactive' },
+];
 
 export const ComponentCatalog: React.FC = () => {
   const { isAdmin, isLabAssistant } = useAuth();
@@ -112,7 +127,7 @@ export const ComponentCatalog: React.FC = () => {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to query component catalog.';
       setQueryError(message);
-      toast.error('Catalog Query Failed', { description: message });
+      toast.error('Could not load the catalog', { description: message });
     } finally {
       setIsLoading(false);
     }
@@ -159,7 +174,7 @@ export const ComponentCatalog: React.FC = () => {
 
   const handleRefresh = async () => {
     await Promise.all([loadComponents(), loadMetadata()]);
-    toast.success('Inventory Refreshed', { description: 'Catalog stock data synchronized.' });
+    toast.success('Stock refreshed', { description: 'You are seeing the latest numbers.' });
   };
 
   // Dialog Open Handlers
@@ -197,119 +212,123 @@ export const ComponentCatalog: React.FC = () => {
     search.trim() || selectedCategory !== 'all' || selectedAvailability !== 'all' || lowStockOnly
   );
 
+  const selectCls = 'h-11 text-sm md:h-10';
+
   return (
-    <div className="space-y-6">
-      {/* Header and Action Controls */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-5 border-b border-border">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Component Inventory Catalog
-            </h1>
-            <Badge variant="outline" className="font-mono text-xs">
-              {totalCount} Component{totalCount === 1 ? '' : 's'}
+    <div className="mx-auto max-w-7xl space-y-6 pb-8">
+      {/* ── Header ─────────────────────────────────────────────────────── */}
+      <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Component catalog</h1>
+            <Badge variant="outline" className="text-xs">
+              {totalCount} {totalCount === 1 ? 'component' : 'components'}
             </Badge>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Browse laboratory hardware, verify storage bin coordinates, inspect datasheets, and manage live stock levels.
+          <p className="mt-1.5 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
+            Find parts, see how many are available, and check which bin they are in. Tap a part to see its datasheet.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
           <Button
             variant="outline"
-            size="sm"
             onClick={handleRefresh}
             disabled={isLoading}
-            className="text-xs h-9"
+            className="h-11 gap-2 sm:h-10"
           >
-            <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} />
-            Sync Stock
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden />
+            {isLoading ? 'Updating…' : 'Refresh stock'}
           </Button>
 
           {canManage && (
-            <Button size="sm" onClick={handleOpenCreate} className="text-xs h-9">
-              <Plus className="h-4 w-4 mr-1.5" />
-              Add Component
+            <Button onClick={handleOpenCreate} className="h-11 gap-2 sm:h-10">
+              <Plus className="h-4 w-4" aria-hidden />
+              Add component
             </Button>
           )}
         </div>
       </div>
 
-      {/* KPI summary metrics bar */}
+      {/* ── Lab numbers ────────────────────────────────────────────────── */}
       {metrics && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <Card className="bg-card shadow-sm border-border">
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">Total Cataloged SKUs</div>
-                <div className="text-2xl font-bold font-mono text-foreground mt-1">
-                  {metrics.totalComponents}
-                </div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">
-                  {metrics.activeComponents} active in lab crib
-                </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Card className="border-border bg-card shadow-sm">
+            <CardContent className="flex items-start justify-between gap-2 p-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-muted-foreground">Component types</p>
+                <p className="mt-1 text-3xl font-bold leading-none tabular-nums text-foreground">{metrics.totalComponents}</p>
+                <p className="mt-1.5 text-xs text-muted-foreground">{metrics.activeComponents} active in the lab</p>
               </div>
-              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                <Boxes className="h-5 w-5" />
-              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Boxes className="h-5 w-5" aria-hidden />
+              </span>
             </CardContent>
           </Card>
 
-          <Card className="bg-card shadow-sm border-border">
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">Physical Units on Hand</div>
-                <div className="text-2xl font-bold font-mono text-foreground mt-1">
+          <Card className="border-border bg-card shadow-sm">
+            <CardContent className="flex items-start justify-between gap-2 p-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-muted-foreground">Units in the lab</p>
+                <p className="mt-1 text-3xl font-bold leading-none tabular-nums text-foreground">
                   {metrics.totalQuantityOnHand.toLocaleString()}
-                </div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">
-                  Across all storage bins
-                </div>
+                </p>
+                <p className="mt-1.5 text-xs text-muted-foreground">Counted across all bins</p>
               </div>
-              <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground shrink-0">
-                <Package className="h-5 w-5" />
-              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <Package className="h-5 w-5" aria-hidden />
+              </span>
             </CardContent>
           </Card>
 
-          <Card className="bg-card shadow-sm border-border">
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">Available to Borrow</div>
-                <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+          <Card className="border-border bg-card shadow-sm">
+            <CardContent className="flex items-start justify-between gap-2 p-4">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-muted-foreground">Ready to borrow</p>
+                <p className="mt-1 text-3xl font-bold leading-none tabular-nums text-emerald-600 dark:text-emerald-400">
                   {metrics.totalAvailableQuantity.toLocaleString()}
-                </div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">
-                  {metrics.totalQuantityReserved.toLocaleString()} currently on loan
-                </div>
+                </p>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  {metrics.totalQuantityReserved.toLocaleString()} are on loan right now
+                </p>
               </div>
-              <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-                <Cpu className="h-5 w-5" />
-              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <Cpu className="h-5 w-5" aria-hidden />
+              </span>
             </CardContent>
           </Card>
 
-          <Card className={`shadow-sm border-border ${metrics.lowStockCount > 0 ? 'bg-amber-500/5 border-amber-500/30' : 'bg-card'}`}>
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">Replenishment Triggers</div>
-                <div className={`text-2xl font-bold font-mono mt-1 ${metrics.lowStockCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
+          {/* tapping this card shows only the parts that are running low */}
+          <button
+            type="button"
+            onClick={handleToggleLowStock}
+            aria-pressed={lowStockOnly}
+            className={[
+              'rounded-xl border p-4 text-left shadow-sm transition active:scale-[0.98]',
+              metrics.lowStockCount > 0 ? 'border-amber-500/40 bg-amber-500/5' : 'border-border bg-card',
+              lowStockOnly ? 'ring-2 ring-amber-500' : '',
+              focusRing,
+            ].join(' ')}
+          >
+            <span className="flex items-start justify-between gap-2">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-muted-foreground">Running low</span>
+                <span className={`mt-1 block text-3xl font-bold leading-none tabular-nums ${metrics.lowStockCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
                   {metrics.lowStockCount}
-                </div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">
-                  {metrics.outOfStockCount} out of stock
-                </div>
-              </div>
-              <div className={`h-10 w-10 rounded-full flex items-center justify-center shrink-0 ${metrics.lowStockCount > 0 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-muted text-muted-foreground'}`}>
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-            </CardContent>
-          </Card>
+                </span>
+                <span className="mt-1.5 block text-xs text-muted-foreground">
+                  {metrics.outOfStockCount} out of stock. {lowStockOnly ? 'Tap to show all.' : 'Tap to show these.'}
+                </span>
+              </span>
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${metrics.lowStockCount > 0 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-muted text-muted-foreground'}`}>
+                <AlertTriangle className="h-5 w-5" aria-hidden />
+              </span>
+            </span>
+          </button>
         </div>
       )}
 
-      {/* Staff Low-Stock Summary Alert */}
+      {/* Staff low-stock alert (unchanged component) */}
       {canManage && metrics && (
         <LowStockSummary
           lowStockCount={metrics.lowStockCount}
@@ -319,29 +338,54 @@ export const ComponentCatalog: React.FC = () => {
         />
       )}
 
-      {/* Search and Filters Bar */}
-      <div className="p-4 rounded-lg border border-border bg-card shadow-sm space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-          {/* Multi-column Search Input */}
-          <div className="relative md:col-span-5">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Search by name, SKU, manufacturer, or MPN..."
-              value={search}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-9 h-9 text-xs sm:text-sm"
-            />
-          </div>
+      {/* ── Find parts ─────────────────────────────────────────────────── */}
+      <section aria-label="Find components" className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            aria-label="Search components"
+            placeholder="Search by name, part number, maker or MPN"
+            value={search}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            className="h-12 rounded-full pl-11 text-base"
+          />
+        </div>
 
-          {/* Category Filter */}
-          <div className="md:col-span-3">
+        {/* stock status chips */}
+        <div>
+          <p className="mb-2 text-sm font-medium text-foreground">Stock level</p>
+          <div role="group" aria-label="Filter by stock level" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {AVAILABILITY_CHIPS.map((chip) => {
+              const active = selectedAvailability === chip.value;
+              return (
+                <button
+                  key={chip.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleAvailabilityChange(chip.value)}
+                  className={[
+                    'inline-flex min-h-[40px] shrink-0 items-center rounded-full border px-4 text-sm font-medium transition',
+                    active ? 'border-foreground bg-foreground text-background' : 'border-border bg-background text-foreground hover:bg-muted',
+                    focusRing,
+                  ].join(' ')}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-foreground">Category</label>
             <Select value={selectedCategory} onValueChange={handleCategoryChange}>
-              <SelectTrigger className="h-9 text-xs">
-                <SelectValue placeholder="All Categories" />
+              <SelectTrigger className={selectCls}>
+                <SelectValue placeholder="All categories" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
+                <SelectItem value="all">All categories</SelectItem>
                 {categories.map((cat) => (
                   <SelectItem key={cat.id} value={cat.id}>
                     {cat.name}
@@ -351,107 +395,90 @@ export const ComponentCatalog: React.FC = () => {
             </Select>
           </div>
 
-          {/* Availability Status Filter */}
-          <div className="md:col-span-2">
-            <Select value={selectedAvailability} onValueChange={handleAvailabilityChange}>
-              <SelectTrigger className="h-9 text-xs">
-                <SelectValue placeholder="Availability" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Availability</SelectItem>
-                <SelectItem value="in_stock">In Stock (&gt; 0)</SelectItem>
-                <SelectItem value="low_stock">Low Stock (≤ Threshold)</SelectItem>
-                <SelectItem value="out_of_stock">Out of Stock (= 0)</SelectItem>
-                <SelectItem value="inactive">Inactive Only</SelectItem>
-              </SelectContent>
-            </Select>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-foreground">Sort by</label>
+            <div className="flex items-center gap-2">
+              <Select
+                value={sortBy}
+                onValueChange={(val) =>
+                  setSortBy(val as 'name' | 'sku' | 'available_quantity' | 'quantity_on_hand')
+                }
+              >
+                <SelectTrigger className={`${selectCls} flex-1`}>
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="name">Name</SelectItem>
+                  <SelectItem value="sku">Part number (SKU)</SelectItem>
+                  <SelectItem value="available_quantity">Ready to borrow</SelectItem>
+                  <SelectItem value="quantity_on_hand">Total in the lab</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Button
+                variant="outline"
+                onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
+                aria-label={`Sort order: ${sortOrder === 'asc' ? 'ascending' : 'descending'}. Tap to reverse.`}
+                className="h-11 shrink-0 gap-1.5 px-3 md:h-10"
+              >
+                <ArrowUpDown className="h-4 w-4" aria-hidden />
+                <span className="text-sm">{sortOrder === 'asc' ? 'Low to high' : 'High to low'}</span>
+              </Button>
+            </div>
           </div>
 
-          {/* Sort By & Order Toggle */}
-          <div className="md:col-span-2 flex items-center gap-1.5">
-            <Select
-              value={sortBy}
-              onValueChange={(val) =>
-                setSortBy(val as 'name' | 'sku' | 'available_quantity' | 'quantity_on_hand')
-              }
-            >
-              <SelectTrigger className="h-9 text-xs flex-1">
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="name">Name</SelectItem>
-                <SelectItem value="sku">SKU Code</SelectItem>
-                <SelectItem value="available_quantity">Available Stock</SelectItem>
-                <SelectItem value="quantity_on_hand">Physical Stock</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-9 w-9 shrink-0"
-              onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
-              title={`Sorting ${sortOrder === 'asc' ? 'Ascending' : 'Descending'}`}
-            >
-              <ArrowUpDown className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Filter Badges & Quick Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60 text-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex items-end">
             <Button
               type="button"
               variant={lowStockOnly ? 'default' : 'outline'}
-              size="sm"
-              className="h-7 text-xs gap-1.5"
+              className="h-11 w-full gap-2 md:h-10 lg:w-auto"
+              aria-pressed={lowStockOnly}
               onClick={handleToggleLowStock}
             >
-              <AlertTriangle className="h-3 w-3" />
-              Low Stock Only
+              <AlertTriangle className="h-4 w-4" aria-hidden />
+              Only parts running low
               {metrics && metrics.lowStockCount > 0 && (
-                <Badge variant={lowStockOnly ? 'secondary' : 'destructive'} className="h-4 px-1.5 text-[10px]">
+                <Badge variant={lowStockOnly ? 'secondary' : 'destructive'} className="px-1.5 text-xs">
                   {metrics.lowStockCount}
                 </Badge>
               )}
             </Button>
-
-            {isFiltered && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 text-xs text-muted-foreground hover:text-foreground gap-1"
-                onClick={handleResetFilters}
-              >
-                <RotateCcw className="h-3 w-3" />
-                Reset Filters
-              </Button>
-            )}
-          </div>
-
-          <div className="text-muted-foreground text-[11px]">
-            Showing {components.length} of {totalCount} matching items
           </div>
         </div>
-      </div>
 
-      {/* Query Error State */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            Showing {components.length} of {totalCount} {totalCount === 1 ? 'part' : 'parts'}
+          </p>
+          {isFiltered && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-10 gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+              onClick={handleResetFilters}
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden />
+              Clear filters
+            </Button>
+          )}
+        </div>
+      </section>
+
+      {/* ── Error ──────────────────────────────────────────────────────── */}
       {queryError && (
-        <Card className="border-destructive/30 bg-destructive/5">
-          <CardContent className="p-6 text-center space-y-3">
-            <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
-            <h3 className="text-sm font-semibold text-foreground">Database Query Error</h3>
-            <p className="text-xs text-muted-foreground max-w-md mx-auto">{queryError}</p>
-            <Button size="sm" variant="outline" onClick={loadComponents}>
-              Try Again
+        <Card role="alert" className="border-destructive/30 bg-destructive/5">
+          <CardContent className="space-y-3 p-6 text-center">
+            <AlertTriangle className="mx-auto h-8 w-8 text-destructive" aria-hidden />
+            <h3 className="text-base font-semibold text-foreground">We could not load the catalog</h3>
+            <p className="mx-auto max-w-md text-sm text-muted-foreground">{queryError}</p>
+            <Button variant="outline" onClick={loadComponents} className="h-10">
+              Try again
             </Button>
           </CardContent>
         </Card>
       )}
 
-      {/* Component Table */}
+      {/* ── Results ────────────────────────────────────────────────────── */}
       {!queryError && (
         <>
           <ComponentTable
@@ -464,51 +491,45 @@ export const ComponentCatalog: React.FC = () => {
             onToggleActive={handleOpenDeactivate}
           />
 
-          {/* Empty Results State */}
           {!isLoading && components.length === 0 && (
             <Card className="border-dashed border-border bg-card/60">
               <CardContent className="flex min-h-[260px] flex-col items-center justify-center p-8 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground ring-8 ring-muted/20">
-                  <Package className="h-6 w-6" />
-                </div>
-                <h3 className="mt-4 text-base font-semibold text-foreground">
-                  No components matched your search
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground ring-8 ring-muted/20">
+                  {isFiltered ? <Search className="h-6 w-6" aria-hidden /> : <PackageCheck className="h-6 w-6" aria-hidden />}
+                </span>
+                <h3 className="mt-4 text-lg font-semibold text-foreground">
+                  {isFiltered ? 'No parts match your search' : 'The catalog is empty'}
                 </h3>
-                <p className="mt-1.5 max-w-md text-xs text-muted-foreground leading-relaxed">
+                <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
                   {isFiltered
-                    ? 'Try adjusting your search query, clearing active filters, or toggling off the low-stock constraint.'
-                    : 'The laboratory catalog is currently empty. Authorized staff can catalog new components using the Add Component button above.'}
+                    ? 'Check the spelling, try a shorter word, or clear the filters to see every part.'
+                    : 'No components have been added yet. Lab staff can add the first one with the Add component button.'}
                 </p>
                 {isFiltered && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mt-4 text-xs"
-                    onClick={handleResetFilters}
-                  >
-                    Clear All Filters
+                  <Button type="button" variant="outline" className="mt-4 h-11" onClick={handleResetFilters}>
+                    Clear filters
                   </Button>
                 )}
               </CardContent>
             </Card>
           )}
 
-          {/* Pagination Controls */}
+          {/* ── Pagination ───────────────────────────────────────────── */}
           {totalPages > 1 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span>Page {currentPage} of {totalPages}</span>
-                <span>•</span>
-                <span>Rows per page:</span>
+            <nav aria-label="Pagination" className="flex flex-col items-center justify-between gap-3 pt-2 sm:flex-row">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span>
+                  Page {currentPage} of {totalPages}
+                </span>
+                <label htmlFor="rows-per-page" className="ml-2">Rows per page</label>
                 <select
-                  aria-label="Rows per page"
+                  id="rows-per-page"
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                  className={`h-10 rounded-md border border-input bg-background px-2 text-sm ${focusRing}`}
                 >
                   <option value={10}>10</option>
                   <option value={20}>20</option>
@@ -516,17 +537,17 @@ export const ComponentCatalog: React.FC = () => {
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
                 <Button
                   variant="outline"
-                  size="sm"
-                  className="h-8 text-xs"
+                  className="h-11 gap-1 sm:h-10"
                   disabled={currentPage <= 1 || isLoading}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 >
+                  <ChevronLeft className="h-4 w-4" aria-hidden />
                   Previous
                 </Button>
-                <div className="flex items-center gap-1 px-1">
+                <div className="hidden items-center gap-1 px-1 sm:flex">
                   {Array.from({ length: Math.min(5, totalPages) }).map((_, idx) => {
                     let pageNum = idx + 1;
                     if (totalPages > 5 && currentPage > 3) {
@@ -537,7 +558,9 @@ export const ComponentCatalog: React.FC = () => {
                         key={pageNum}
                         variant={currentPage === pageNum ? 'default' : 'ghost'}
                         size="icon"
-                        className="h-8 w-8 text-xs font-mono"
+                        aria-label={`Go to page ${pageNum}`}
+                        aria-current={currentPage === pageNum ? 'page' : undefined}
+                        className="h-10 w-10 text-sm tabular-nums"
                         onClick={() => setCurrentPage(pageNum)}
                       >
                         {pageNum}
@@ -547,20 +570,20 @@ export const ComponentCatalog: React.FC = () => {
                 </div>
                 <Button
                   variant="outline"
-                  size="sm"
-                  className="h-8 text-xs"
+                  className="h-11 gap-1 sm:h-10"
                   disabled={currentPage >= totalPages || isLoading}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 >
                   Next
+                  <ChevronRight className="h-4 w-4" aria-hidden />
                 </Button>
               </div>
-            </div>
+            </nav>
           )}
         </>
       )}
 
-      {/* Modals & Dialogs */}
+      {/* Modals & dialogs (unchanged) */}
       <ComponentDetailDialog
         component={detailComponent}
         open={Boolean(detailComponent)}
