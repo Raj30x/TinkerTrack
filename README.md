@@ -1,183 +1,191 @@
-# TinkerTrack
+<div align="center">
 
-> Cloud-Native Electronics Laboratory Inventory and Component Tracking System
+# 🔧 TinkerTrack
 
-TinkerTrack is an institutional-grade web application engineered to manage university and research electronics laboratory components, track real-time stock quantities across storage cabinets and bins, orchestrate student borrowing requests and approvals, and maintain an immutable audit trail of hardware transactions.
+**Modern electronics lab inventory management for universities and research facilities**
 
----
+[![Built with React](https://img.shields.io/badge/React-18+-61dafb?logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.5+-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Powered by Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ecf8e?logo=supabase&logoColor=white)](https://supabase.com/)
+[![Tests](https://img.shields.io/badge/tests-316%20passing-success)](./src/test)
 
-## Core Capabilities
+*Track components, manage borrowing, and keep your lab organized—all in one place.*
 
-- **Component Inventory Catalog**: Real-time hardware tracking with multi-column search (name, SKU, manufacturer, MPN, category), category filtering, availability states, low-stock threshold triggers, and technical datasheet links.
-- **Stock Management & Integrity**: Atomic stock receipts (`record_stock_receipt`) and justified cycle adjustments (`adjust_stock`) backed by `SECURITY DEFINER` stored procedures. Physical and reserved stock invariants are strictly enforced at the database level.
-- **Multi-Item Borrowing Lifecycle**: Students and researchers can submit multi-item hardware loan requests with project purpose and return dates. Staff review, approve, issue hardware, and process full or item-level partial returns.
-- **Universal User Registration & Role Governance**: Clean equal registration for all users; administrative role elevation (`student`, `faculty`, `lab_assistant`, `admin`) governed via the User Management directory.
-- **Strict Role-Based View Isolation**: Navigation items, dashboard operational panels, and sensitive action controls are dynamically filtered—unauthorized modules are completely hidden.
+[Features](#-features) • [Quick Start](#-quick-start) • [Tech Stack](#-tech-stack) • [Documentation](#-documentation)
 
----
-
-## Technology Stack
-
-### Frontend
-- **Framework**: React 18+ with TypeScript in strict mode
-- **Build Tool**: Vite
-- **Styling**: Tailwind CSS with custom institutional design tokens
-- **Component Primitives**: shadcn/ui (Radix UI accessible primitives)
-- **Icons**: Lucide React
-- **Routing**: React Router (Data Router / Browser Router)
-- **Server State**: TanStack Query (React Query)
-- **Form Handling**: React Hook Form
-- **Schema Validation**: Zod
-
-### Backend & Database
-- **Platform**: Supabase
-- **Database Engine**: PostgreSQL 15+
-- **Authentication**: Supabase Auth
-- **Authorization & Security**: PostgreSQL Row Level Security (RLS) on all exposed tables
-- **Transactions & Stored Procedures**: ACID transaction guarantees (`SECURITY DEFINER` with search path hardening)
-- **Database Migrations**: Version-controlled SQL migration scripts in `supabase/migrations/`
-
-### Testing & Verification
-- **Test Runner**: Vitest (14 test files, 316 automated tests)
-- **DOM Testing**: React Testing Library & `@testing-library/jest-dom`
-- **Linting**: ESLint 9 (Flat Config) with TypeScript ESLint & React Hooks plugins
+</div>
 
 ---
 
-## Prerequisites
+## 🎯 What is TinkerTrack?
 
-Before setting up the project locally, ensure you have:
-- **Node.js**: v18.0.0 or later (v20+ recommended)
-- **npm**: v9.0.0 or later
-- **Git** installed on your system
-- *(Optional for cloud sync)*: A free [Supabase](https://supabase.com) account and project
+TinkerTrack is a full-stack web app that helps university labs manage their electronics inventory. Students can browse components and submit borrowing requests. Lab staff can track stock levels, approve loans, and monitor returns. Everything is logged automatically for accountability.
 
----
+Built with modern web technologies and designed for real-world lab workflows.
 
-## Installation
+## ✨ Features
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/Raj30x/TinkerTrack.git
-   cd TinkerTrack
-   ```
+### 📦 Inventory Management
+- **Smart component catalog** with multi-field search (name, SKU, manufacturer, part number)
+- **Real-time stock tracking** across storage locations
+- **Low-stock alerts** and automatic threshold monitoring
+- **Datasheet attachments** for technical specs
 
-2. **Install project dependencies**:
-   ```bash
-   npm install
-   ```
+### 🔄 Borrowing Workflow
+- **Student self-service requests** for multiple components
+- **Staff approval pipeline** with project justification
+- **Hardware checkout and return processing**
+- **Partial returns** supported for multi-item loans
 
-3. **Configure Environment Variables**:
-   Copy the example environment file to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-   *Note: In Windows PowerShell, use:*
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+### 👥 Role-Based Access
+- **Four role levels**: Student, Faculty, Lab Assistant, Admin
+- **Permission-based UI** — users only see what they can access
+- **Secure authorization** via PostgreSQL Row Level Security (RLS)
 
----
+### 📊 Reports & Auditing
+- **Complete transaction history** for compliance
+- **Inventory reports** with export options
+- **User activity tracking** and borrowing statistics
 
-## Environment Configuration
+## 🚀 Quick Start
 
-Open `.env` in your editor and configure your Supabase instance credentials:
+### Prerequisites
 
-```ini
-# Supabase Project URL (e.g. https://your-project.supabase.co)
-VITE_SUPABASE_URL=https://your-project.supabase.co
+- **Node.js** 18+ ([download](https://nodejs.org/))
+- **npm** 9+
+- **Supabase account** (free tier works fine)
 
-# Supabase Anonymous Public API Key (Client-safe with RLS enabled)
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key-here
+### Installation
+
+```bash
+# Clone the repo
+git clone https://github.com/Raj30x/TinkerTrack.git
+cd TinkerTrack
+
+# Install dependencies
+npm install
+
+# Set up environment variables
+cp .env.example .env
+# Windows users: Copy-Item .env.example .env
 ```
 
-> **Security Note**: Never commit `.env` or real API keys to version control. The client uses the anonymous public key (`anon`), and all authorization is enforced via PostgreSQL Row Level Security.
+### Configuration
 
----
+Open `.env` and add your Supabase credentials:
 
-## Local Development Instructions
+```env
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key-here
+```
 
-Start the Vite development server:
+> 💡 **Find these values** in your Supabase project settings under API.
+
+### Run Locally
+
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser to view the application.
+Open [localhost:5173](http://localhost:5173) and you're good to go! 🎉
 
----
+## 🛠️ Tech Stack
 
-## Available Scripts
+**Frontend**
+- React 18 + TypeScript (strict mode)
+- Vite for blazing-fast builds
+- Tailwind CSS + shadcn/ui components
+- TanStack Query for server state
+- React Hook Form + Zod validation
 
-| Script | Command | Purpose |
-|---|---|---|
-| `dev` | `npm run dev` | Starts Vite local development server with HMR |
-| `build` | `npm run build` | Compiles TypeScript and builds production bundle in `dist/` |
-| `lint` | `npm run lint` | Runs ESLint across all TypeScript and React files |
-| `typecheck` | `npm run typecheck` | Runs TypeScript compiler checks without emitting files |
-| `test` | `npm run test` | Executes the Vitest automated test suite once |
-| `test:watch` | `npm run test:watch` | Runs Vitest in interactive watch mode |
-| `preview` | `npm run preview` | Locally previews the production build from `dist/` |
+**Backend**
+- Supabase (PostgreSQL + Auth + Storage)
+- Row Level Security for authorization
+- Stored procedures for complex transactions
+- Version-controlled SQL migrations
 
----
+**Testing**
+- Vitest (316 tests across 14 suites)
+- React Testing Library
+- ESLint + TypeScript strict checks
 
-## Project Structure
+## 📂 Project Structure
 
 ```
-TinkerTrack/
-├── .env.example                 # Environment configuration template
-├── AGENTS.md                    # Project engineering guidelines & rules
-├── README.md                    # Project documentation
-├── components.json              # shadcn/ui configuration
-├── eslint.config.js             # ESLint 9 configuration
-├── index.html                   # HTML entry point with typography
-├── package.json                 # Project dependencies & scripts
-├── postcss.config.js            # PostCSS configuration
-├── tailwind.config.js           # Tailwind CSS theme & tokens
-├── tsconfig.json                # TypeScript root configuration
-├── tsconfig.app.json            # Client app TypeScript configuration
-├── tsconfig.node.json           # Node/Vite TypeScript configuration
-├── vite.config.ts               # Vite bundler configuration
-├── vitest.config.ts             # Vitest test runner configuration
-│
-├── src/
-│   ├── app/                     # Application entry point, router & providers
-│   ├── components/
-│   │   ├── auth/                # ProtectedRoute with role enforcement
-│   │   ├── common/              # StatusBadge, MetricCard, PageHeader, EmptyState
-│   │   ├── layout/              # Institutional AppLayout, Sidebar, Header
-│   │   └── ui/                  # Accessible primitives (Button, Card, Dialog, Table...)
-│   ├── features/                # Domain feature modules
-│   │   ├── auth/                # Authentication & context
-│   │   ├── inventory/           # Component catalog, stock receipts, adjustments
-│   │   ├── borrowing/           # Student requests, staff review, issuance, returns
-│   │   ├── users/               # Lab roles & permissions management
-│   │   └── reports/             # Audit logs & inventory reporting
-│   ├── hooks/                   # Custom React hooks (useAuth, etc.)
-│   ├── lib/                     # Library wrappers (Supabase client, utilities)
-│   ├── pages/                   # Top-level page views (Dashboard, Inventory, Borrowing, Users, Reports, Auth)
-│   ├── schemas/                 # Zod validation schemas (auth, inventory, borrowing)
-│   ├── services/                # API and service layer (auth, inventory, borrowing)
-│   ├── types/                   # TypeScript interfaces & database types
-│   └── utils/                   # Reusable utility functions (cn, formatters)
-│
-├── supabase/
-│   ├── migrations/              # Version-controlled SQL migration scripts
-│   │   ├── 20261015000000_initial_schema.sql
-│   │   ├── 20261015010000_phase2_database_schema.sql
-│   │   ├── 20261015020000_seed_components.sql
-│   │   ├── 20261016000000_phase3_auth_and_authorization.sql
-│   │   ├── 20261016010000_phase4_inventory_management.sql
-│   │   └── 20261016020000_phase6_borrowing_workflow.sql
-│   └── tests/                   # Database pgTAP / authorization SQL tests
-│
-└── docs/                        # Architecture, database schema & deployment guides
-    ├── architecture.md          # System architecture and topology
-    ├── database.md              # Database schema, ER diagram, and state machine
-    └── deployment.md            # Production deployment and bootstrap guide
+src/
+├── features/          # Feature modules (auth, inventory, borrowing, reports)
+├── components/        # Reusable UI components
+├── pages/            # Route-level page components
+├── services/         # API service layer
+├── hooks/            # Custom React hooks
+├── types/            # TypeScript definitions
+└── schemas/          # Zod validation schemas
+
+supabase/
+├── migrations/       # Database schema versions
+└── tests/            # SQL test suites
+
+docs/
+├── architecture.md   # System design
+├── database.md       # Schema reference
+└── deployment.md     # Production guide
 ```
+
+## 📜 Available Commands
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server with hot reload |
+| `npm run build` | Build optimized production bundle |
+| `npm run preview` | Preview production build locally |
+| `npm test` | Run all tests |
+| `npm run test:watch` | Run tests in watch mode |
+| `npm run lint` | Lint codebase with ESLint |
+| `npm run typecheck` | Check TypeScript types |
+
+## 📖 Documentation
+
+- **[Architecture Overview](./docs/architecture.md)** — System design and component topology
+- **[Database Schema](./docs/database.md)** — Tables, relationships, and state machines
+- **[Deployment Guide](./docs/deployment.md)** — Production setup and configuration
+- **[Engineering Guidelines](./docs/AGENTS.md)** — Development standards and conventions
+
+## 🔒 Security
+
+- All API access protected by PostgreSQL RLS policies
+- Stored procedures run with `SECURITY DEFINER` and hardened search paths
+- Client uses anonymous key — no secrets in frontend code
+- Audit trail for all inventory transactions
+
+**Never commit `.env` files or API keys to version control.**
+
+## 🧪 Testing
+
+Run the full test suite:
+
+```bash
+npm test
+```
+
+Tests cover:
+- Component rendering and user interactions
+- Authentication and authorization flows
+- Inventory management operations
+- Borrowing workflow state transitions
+- Database-level security policies
+
+## 🤝 Contributing
+
+This is a private institutional project. For access or collaboration inquiries, please contact the repository owner.
+
+## 📄 License
+
+Proprietary — Internal use only.
 
 ---
 
-## License
+<div align="center">
 
-Institutional Private Repository — TinkerTrack.
+**Built with ❤️ for electronics labs everywhere**
+
+</div>
