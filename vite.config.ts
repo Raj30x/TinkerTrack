@@ -10,4 +10,10 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    allowedHosts: [
+      'enhancement-forwarding-meant-filing.trycloudflare.com',
+    ],
+    host: '0.0.0.0',
+  },
 });
