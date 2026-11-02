@@ -94,6 +94,9 @@ export default {
         display: ['Outfit', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
+      spacing: {
+        4.5: '1.125rem',
+      },
     },
   },
   plugins: [require('tailwindcss-animate')],

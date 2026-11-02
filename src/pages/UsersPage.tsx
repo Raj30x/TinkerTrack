@@ -57,7 +57,7 @@ type TabKey = 'roster' | 'requests';
 const Avatar: React.FC<{ name: string }> = ({ name }) => (
   <span
     aria-hidden
-    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFCC02] text-sm font-bold text-[#0F172A]"
+    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground"
   >
     {name.trim().charAt(0).toUpperCase() || '?'}
   </span>
@@ -280,25 +280,25 @@ export const UsersPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Users and roles</h1>
-            <Badge variant="outline" className="gap-1 text-xs">
-              <Lock className="h-3 w-3" aria-hidden /> Admins only
-            </Badge>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Users &amp; Roles</h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400">
+              <Lock className="h-3 w-3" aria-hidden />Admins only
+            </span>
           </div>
           <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-            See everyone with a lab account, decide who can use staff features, and review requests for extra access.
+            Manage lab accounts, assign roles, and review access requests from faculty and lab assistants.
           </p>
         </div>
         <Button
           variant="outline"
           onClick={refreshAll}
           disabled={busy}
-          className="h-10 w-full shrink-0 gap-2 sm:w-auto"
+          className="h-9 w-full shrink-0 gap-1.5 rounded-full text-xs sm:w-auto"
         >
-          <RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} aria-hidden />
+          <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} aria-hidden />
           {busy ? 'Updating…' : 'Refresh'}
         </Button>
       </div>

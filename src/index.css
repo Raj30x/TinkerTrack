@@ -4,36 +4,41 @@
 
 @layer base {
   :root {
-    /* ── Cool blue-white palette synchronized with Auth pages (#f0f3f8, ink navy, blue borders) ── */
-    --background: 216 33% 96%;
-    --foreground: 222 47% 11%;
+    /* ── Light Mode: Cool slate-indigo canvas with high-contrast white cards ── */
+    --background: 224 25% 94%;   /* #edf1f7 - distinct soft canvas so white cards pop */
+    --foreground: 240 30% 12%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card: 0 0% 100%;           /* #ffffff - pure white card islands */
+    --card-foreground: 240 30% 12%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 240 30% 12%;
 
-    --primary: 221 83% 40%;
-    --primary-foreground: 210 40% 98%;
+    /* Deep indigo primary */
+    --primary: 243 75% 45%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 214 32% 93%;
-    --secondary-foreground: 222 47% 14%;
+    --secondary: 224 20% 90%;
+    --secondary-foreground: 240 30% 20%;
 
-    --muted: 214 28% 92%;
-    --muted-foreground: 215 16% 44%;
+    --muted: 224 18% 90%;
+    --muted-foreground: 240 10% 46%;
 
-    --accent: 214 30% 90%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 224 20% 88%;
+    --accent-foreground: 240 30% 12%;
 
     --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 213 94% 78%;
-    --input: 213 94% 78%;
-    --ring: 221 83% 40%;
+    --border: 224 20% 85%;       /* #d7ddea - crisp visible outline */
+    --input: 224 20% 85%;
+    --ring: 243 75% 45%;
 
-    --radius: 0.625rem;
+    --radius: 0.75rem;
+
+    /* Sidebar specific tokens */
+    --sidebar-bg: 240 40% 95%;
+    --sidebar-border: 240 20% 87%;
 
     /* Status tokens */
     --status-available-bg: 142 76% 95%;
@@ -48,9 +53,9 @@
     --status-out-text: 0 74% 38%;
     --status-out-border: 0 75% 85%;
 
-    --status-pending-bg: 217 91% 95%;
-    --status-pending-text: 221 83% 38%;
-    --status-pending-border: 217 80% 84%;
+    --status-pending-bg: 243 60% 95%;
+    --status-pending-text: 243 75% 40%;
+    --status-pending-border: 243 50% 84%;
 
     --status-approved-bg: 160 84% 94%;
     --status-approved-text: 160 84% 22%;
@@ -66,61 +71,65 @@
   }
 
   .dark {
-    --background: 222 47% 8%;
-    --foreground: 210 40% 98%;
+    /* ── Dark Mode: Sleek slate-navy theme (comfortable, not pitch black) ── */
+    --background: 224 24% 12%;      /* #161922 - comfortable dark canvas */
+    --foreground: 215 25% 95%;      /* #eff2f8 - crisp readable text */
 
-    --card: 222 47% 11%;
-    --card-foreground: 210 40% 98%;
+    --card: 224 22% 16.5%;          /* #212635 - elevated visible card surface */
+    --card-foreground: 215 25% 95%;
 
-    --popover: 222 47% 11%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 224 22% 16.5%;
+    --popover-foreground: 215 25% 95%;
 
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 11%;
+    --primary: 238 85% 68%;         /* #767bf9 - radiant, clearly visible indigo */
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 217 33% 18%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 224 20% 21%;
+    --secondary-foreground: 215 20% 92%;
 
-    --muted: 217 33% 18%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 224 20% 21%;           /* #293040 */
+    --muted-foreground: 220 16% 68%; /* #9aa5b8 - clear readability, not dim */
 
-    --accent: 217 33% 18%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 224 20% 22%;
+    --accent-foreground: 215 25% 95%;
 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 74% 50%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 217 33% 18%;
-    --input: 217 33% 24%;
-    --ring: 217 91% 60%;
+    --border: 224 18% 25%;          /* #343c4e - visible distinct card borders */
+    --input: 224 18% 25%;
+    --ring: 238 85% 68%;
 
-    --status-available-bg: 142 60% 12%;
-    --status-available-text: 142 70% 70%;
-    --status-available-border: 142 50% 25%;
+    --sidebar-bg: 228 30% 10%;
+    --sidebar-border: 224 20% 18%;
 
-    --status-low-bg: 45 60% 14%;
-    --status-low-text: 45 80% 70%;
-    --status-low-border: 45 50% 28%;
+    --status-available-bg: 142 60% 16%;
+    --status-available-text: 142 70% 75%;
+    --status-available-border: 142 50% 30%;
 
-    --status-out-bg: 0 60% 14%;
-    --status-out-text: 0 80% 75%;
-    --status-out-border: 0 50% 28%;
+    --status-low-bg: 45 60% 16%;
+    --status-low-text: 45 80% 75%;
+    --status-low-border: 45 50% 32%;
 
-    --status-pending-bg: 217 60% 15%;
-    --status-pending-text: 217 90% 75%;
-    --status-pending-border: 217 50% 30%;
+    --status-out-bg: 0 60% 16%;
+    --status-out-text: 0 80% 80%;
+    --status-out-border: 0 50% 32%;
 
-    --status-approved-bg: 160 60% 13%;
-    --status-approved-text: 160 80% 70%;
-    --status-approved-border: 160 50% 26%;
+    --status-pending-bg: 243 45% 22%;
+    --status-pending-text: 243 75% 80%;
+    --status-pending-border: 243 40% 35%;
 
-    --status-rejected-bg: 0 60% 14%;
-    --status-rejected-text: 0 80% 75%;
-    --status-rejected-border: 0 50% 28%;
+    --status-approved-bg: 160 60% 16%;
+    --status-approved-text: 160 80% 75%;
+    --status-approved-border: 160 50% 30%;
 
-    --status-returned-bg: 240 15% 18%;
-    --status-returned-text: 240 20% 75%;
-    --status-returned-border: 240 20% 30%;
+    --status-rejected-bg: 0 60% 16%;
+    --status-rejected-text: 0 80% 80%;
+    --status-rejected-border: 0 50% 32%;
+
+    --status-returned-bg: 240 18% 22%;
+    --status-returned-text: 240 20% 80%;
+    --status-returned-border: 240 20% 34%;
   }
 }
 
@@ -135,24 +144,20 @@
   }
 }
 
-/* Dashboard — cool blue-white canvas matching Auth palette (#f0f3f8) */
+/* ── App background — synced with theme ── */
 html:not(.dark) body {
-  background-color: #f0f3f8;
-  background-image:
-    linear-gradient(to bottom, rgba(255,255,255,0.7), rgba(240,243,248,0.9)),
-    radial-gradient(900px 420px at 88% -8%, hsl(221 83% 60% / 0.05), transparent 62%),
-    radial-gradient(700px 360px at -4% 0%, hsl(217 91% 60% / 0.04), transparent 60%);
+  background-color: hsl(224, 25%, 94%);
   background-attachment: fixed;
 }
 
-/* ── Dashboard frame — outer layout border matching login theme ── */
-.dashboard-frame {
-  @apply rounded-[2.5rem] border border-blue-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06),0_12px_32px_rgba(15,23,42,0.06)] dark:border-blue-900/40 dark:bg-slate-900;
+html.dark body {
+  background-color: hsl(224, 24%, 12%);
+  background-attachment: fixed;
 }
 
-/* ── Dashboard cards — visible blue-200 border matching login theme + elevation ── */
+/* ── Modern elevated card class ── */
 .dashboard-card {
-  @apply rounded-[2.5rem] border border-blue-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:border-blue-900/40 dark:bg-slate-800;
+  @apply rounded-2xl border border-border/90 bg-card shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_20px_-2px_rgba(0,0,0,0.35)] transition-all duration-200;
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }

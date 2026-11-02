@@ -41,22 +41,29 @@ interface MetricCardProps {
   label: string;
   value: number;
   icon: React.ReactNode;
-  accent?: string;
+  tone?: 'amber' | 'emerald' | 'violet' | 'slate';
 }
 
-const MetricCard: React.FC<MetricCardProps> = ({ label, value, icon, accent = '' }) => (
-  <Card className="bg-card shadow-sm border-border">
-    <CardContent className="p-4 flex items-center justify-between">
+const MetricCard: React.FC<MetricCardProps> = ({ label, value, icon, tone = 'slate' }) => {
+  const toneMap = {
+    amber: { num: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-100 text-amber-600 ring-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:ring-amber-900/30' },
+    emerald: { num: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-100 text-emerald-600 ring-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:ring-emerald-900/30' },
+    violet: { num: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-100 text-violet-600 ring-violet-100 dark:bg-violet-950/40 dark:text-violet-400 dark:ring-violet-900/30' },
+    slate: { num: 'text-foreground', bg: 'bg-muted text-muted-foreground ring-border/50' },
+  };
+  const t = toneMap[tone];
+  return (
+    <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none">
       <div>
-        <div className="text-xs font-medium text-muted-foreground">{label}</div>
-        <div className={`text-2xl font-bold font-mono mt-1 ${accent}`}>{value}</div>
+        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+        <p className={`mt-2 font-mono text-[28px] font-bold leading-none tracking-tight ${t.num}`}>{value}</p>
       </div>
-      <div className={`h-10 w-10 rounded-full flex items-center justify-center shrink-0 ${accent ? 'bg-current/10' : 'bg-muted'} text-muted-foreground`}>
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-4 ${t.bg}`}>
         {icon}
-      </div>
-    </CardContent>
-  </Card>
-);
+      </span>
+    </div>
+  );
+};
 
 // ─── Main BorrowingModule ─────────────────────────────────────────────────────
 
@@ -149,19 +156,19 @@ export const BorrowingModule: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-5 border-b border-border">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {isStaff ? 'Borrowing Requests' : 'My Requests'}
             </h1>
-            <Badge variant="outline" className="font-mono text-xs">
+            <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
               {result.count} {result.count === 1 ? 'request' : 'requests'}
-            </Badge>
+            </span>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1.5 text-sm text-muted-foreground">
             {isStaff
-              ? 'Review, approve, issue, and track all laboratory hardware loan requests.'
+              ? 'Review, approve, issue and track all lab hardware loan requests.'
               : 'Submit and track your hardware loan requests for lab projects.'}
           </p>
         </div>
@@ -172,14 +179,14 @@ export const BorrowingModule: React.FC = () => {
             size="sm"
             onClick={handleRefresh}
             disabled={isLoading}
-            className="text-xs h-9"
+            className="h-9 gap-1.5 rounded-full text-xs"
           >
-            <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
           {!isStaff && (
-            <Button size="sm" onClick={() => setNewRequestOpen(true)} className="text-xs h-9">
-              <Plus className="h-4 w-4 mr-1.5" />
+            <Button size="sm" onClick={() => setNewRequestOpen(true)} className="h-9 gap-1.5 rounded-full text-xs font-semibold">
+              <Plus className="h-3.5 w-3.5" />
               New Request
             </Button>
           )}
@@ -188,24 +195,24 @@ export const BorrowingModule: React.FC = () => {
 
       {/* Staff metrics strip */}
       {isStaff && (
-        <div className="grid grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-3 gap-3">
           <MetricCard
             label="Pending Review"
             value={pendingCount}
-            icon={<Clock className="h-5 w-5" />}
-            accent={pendingCount > 0 ? 'text-amber-600 dark:text-amber-400' : ''}
+            icon={<Clock className="h-[18px] w-[18px]" />}
+            tone={pendingCount > 0 ? 'amber' : 'slate'}
           />
           <MetricCard
-            label="Approved (Awaiting Pickup)"
+            label="Approved — Awaiting Pickup"
             value={approvedCount}
-            icon={<CheckCircle2 className="h-5 w-5" />}
-            accent={approvedCount > 0 ? 'text-emerald-600 dark:text-emerald-400' : ''}
+            icon={<CheckCircle2 className="h-[18px] w-[18px]" />}
+            tone={approvedCount > 0 ? 'emerald' : 'slate'}
           />
           <MetricCard
             label="Currently On Loan"
             value={issuedCount}
-            icon={<Archive className="h-5 w-5" />}
-            accent={issuedCount > 0 ? 'text-violet-600 dark:text-violet-400' : ''}
+            icon={<Archive className="h-[18px] w-[18px]" />}
+            tone={issuedCount > 0 ? 'violet' : 'slate'}
           />
         </div>
       )}

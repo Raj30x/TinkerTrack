@@ -73,7 +73,7 @@ function txTypeBadge(type: TransactionType) {
     borrow_returned:   { label: 'Returned',       cls: 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/40' },
     damaged_loss:      { label: 'Damage/Loss',    cls: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/40' },
   };
-  const m = map[type] ?? { label: type, cls: 'bg-slate-50 text-slate-800 border-slate-200' };
+  const m = map[type] ?? { label: type, cls: 'bg-muted text-foreground border-border' };
   return (
     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-medium border ${m.cls} font-mono`}>
       {m.label}
@@ -88,7 +88,7 @@ function auditActionBadge(action: string) {
     ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/40'
     : successActions.includes(action)
     ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40'
-    : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+    : 'bg-muted text-muted-foreground border-border';
 
   return (
     <span className={`inline-flex rounded px-2 py-0.5 text-[10px] font-medium border ${cls} font-mono uppercase`}>
@@ -311,9 +311,9 @@ export const ReportsPage: React.FC = () => {
   if (!isStaff) {
     return (
       <div className="space-y-6">
-        <div className="flex flex-col gap-2 pb-5 border-b border-border">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Reports & Audit Logs
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Reports &amp; Audit Logs
           </h1>
           <p className="text-sm text-muted-foreground">
             Access to reports and audit history is restricted to laboratory staff.
@@ -331,17 +331,22 @@ export const ReportsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-2 pb-5 border-b border-border sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Reports & Audit Logs
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Reports &amp; Audit
             </h1>
-            <Badge variant="outline" className="font-mono text-xs">
+            <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
               Staff Access
-            </Badge>
+            </span>
+            {isAdmin && (
+              <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400">
+                Admin
+              </span>
+            )}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1.5 text-sm text-muted-foreground">
             Inventory analytics, transaction history, borrowing lifecycle reports, and immutable audit trail.
           </p>
         </div>
@@ -437,7 +442,7 @@ export const ReportsPage: React.FC = () => {
                           <TableCell className="py-2.5 text-xs text-right font-mono">{row.total_reserved.toLocaleString()}</TableCell>
                           <TableCell className="py-2.5 text-xs text-right">
                             {row.low_stock_count > 0 ? (
-                              <Badge variant="outline" className="border-amber-500/40 text-amber-600 bg-amber-500/10 text-[10px] font-mono">
+                              <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10 text-[10px] font-mono">
                                 {row.low_stock_count}
                               </Badge>
                             ) : (

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlaskConical } from 'lucide-react';
+
 import { useTheme } from '@/features/theme';
 
 interface AuthBrandHeaderProps {
@@ -18,8 +18,8 @@ export const AuthBrandHeader: React.FC<AuthBrandHeaderProps> = ({ subtitle }) =>
 
   return (
     <div className="mb-6 flex flex-col items-center text-center">
-      <div className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg ring-1 ring-primary/20">
-        <FlaskConical className="h-6 w-6" />
+      <div className="flex h-[56px] w-[56px] items-center justify-center rounded-2xl bg-white/90 p-2 shadow-xl ring-1 ring-white/40 backdrop-blur-md dark:bg-card/90 dark:ring-border">
+        <img src="/favicon.svg" alt="TinkerTrack Logo" className="h-full w-full object-contain" />
       </div>
       <h1
         className={`mt-3 font-display text-[26px] font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}

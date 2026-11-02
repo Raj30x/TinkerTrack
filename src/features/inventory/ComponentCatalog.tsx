@@ -217,33 +217,33 @@ export const ComponentCatalog: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-8">
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Component catalog</h1>
-            <Badge variant="outline" className="text-xs">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Component Catalog</h1>
+            <span className="rounded-full border border-border bg-muted/60 px-2.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
               {totalCount} {totalCount === 1 ? 'component' : 'components'}
-            </Badge>
+            </span>
           </div>
           <p className="mt-1.5 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
-            Find parts, see how many are available, and check which bin they are in. Tap a part to see its datasheet.
+            Find parts, check availability, locate the bin. Tap any row for the full datasheet.
           </p>
         </div>
 
-        <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             variant="outline"
             onClick={handleRefresh}
             disabled={isLoading}
-            className="h-11 gap-2 sm:h-10"
+            className="h-9 gap-1.5 rounded-full text-xs"
           >
-            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden />
-            {isLoading ? 'Updating…' : 'Refresh stock'}
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden />
+            {isLoading ? 'Updating…' : 'Refresh'}
           </Button>
 
           {canManage && (
-            <Button onClick={handleOpenCreate} className="h-11 gap-2 sm:h-10">
-              <Plus className="h-4 w-4" aria-hidden />
+            <Button onClick={handleOpenCreate} className="h-9 gap-1.5 rounded-full text-xs font-semibold">
+              <Plus className="h-3.5 w-3.5" aria-hidden />
               Add component
             </Button>
           )}
@@ -253,77 +253,74 @@ export const ComponentCatalog: React.FC = () => {
       {/* ── Lab numbers ────────────────────────────────────────────────── */}
       {metrics && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Card className="border-border bg-card shadow-sm">
-            <CardContent className="flex items-start justify-between gap-2 p-4">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-muted-foreground">Component types</p>
-                <p className="mt-1 text-3xl font-bold leading-none tabular-nums text-foreground">{metrics.totalComponents}</p>
-                <p className="mt-1.5 text-xs text-muted-foreground">{metrics.activeComponents} active in the lab</p>
+          {/* Component types */}
+          <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Component Types</p>
+                <p className="mt-2 font-mono text-[28px] font-bold leading-none tracking-tight text-foreground">{metrics.totalComponents}</p>
+                <p className="mt-1.5 text-xs text-muted-foreground">{metrics.activeComponents} active</p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Boxes className="h-5 w-5" aria-hidden />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground ring-4 ring-muted/30">
+                <Boxes className="h-[18px] w-[18px]" aria-hidden />
               </span>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          <Card className="border-border bg-card shadow-sm">
-            <CardContent className="flex items-start justify-between gap-2 p-4">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-muted-foreground">Units in the lab</p>
-                <p className="mt-1 text-3xl font-bold leading-none tabular-nums text-foreground">
-                  {metrics.totalQuantityOnHand.toLocaleString()}
-                </p>
-                <p className="mt-1.5 text-xs text-muted-foreground">Counted across all bins</p>
+          {/* Total units */}
+          <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Units in Lab</p>
+                <p className="mt-2 font-mono text-[28px] font-bold leading-none tracking-tight text-foreground">{metrics.totalQuantityOnHand.toLocaleString()}</p>
+                <p className="mt-1.5 text-xs text-muted-foreground">Across all bins</p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <Package className="h-5 w-5" aria-hidden />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600 ring-4 ring-blue-50 dark:bg-blue-950/60 dark:text-blue-400 dark:ring-blue-900/30">
+                <Package className="h-[18px] w-[18px]" aria-hidden />
               </span>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          <Card className="border-border bg-card shadow-sm">
-            <CardContent className="flex items-start justify-between gap-2 p-4">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-muted-foreground">Ready to borrow</p>
-                <p className="mt-1 text-3xl font-bold leading-none tabular-nums text-emerald-600 dark:text-emerald-400">
-                  {metrics.totalAvailableQuantity.toLocaleString()}
-                </p>
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  {metrics.totalQuantityReserved.toLocaleString()} are on loan right now
-                </p>
+          {/* Ready to borrow */}
+          <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Ready to Borrow</p>
+                <p className="mt-2 font-mono text-[28px] font-bold leading-none tracking-tight text-emerald-600 dark:text-emerald-400">{metrics.totalAvailableQuantity.toLocaleString()}</p>
+                <p className="mt-1.5 text-xs text-muted-foreground">{metrics.totalQuantityReserved.toLocaleString()} on loan</p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                <Cpu className="h-5 w-5" aria-hidden />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 ring-4 ring-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-900/30">
+                <Cpu className="h-[18px] w-[18px]" aria-hidden />
               </span>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          {/* tapping this card shows only the parts that are running low */}
+          {/* Low stock — interactive filter */}
           <button
             type="button"
             onClick={handleToggleLowStock}
             aria-pressed={lowStockOnly}
             className={[
-              'rounded-xl border p-4 text-left shadow-sm transition active:scale-[0.98]',
-              metrics.lowStockCount > 0 ? 'border-amber-500/40 bg-amber-500/5' : 'border-border bg-card',
-              lowStockOnly ? 'ring-2 ring-amber-500' : '',
+              'flex flex-col justify-between rounded-2xl border p-5 text-left shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-150 active:scale-[0.98]',
+              metrics.lowStockCount > 0 ? 'border-amber-300 bg-amber-50/60 dark:border-amber-800/60 dark:bg-amber-950/30' : 'border-border/80 bg-card',
+              lowStockOnly ? 'ring-2 ring-amber-500 ring-offset-2' : 'hover:border-border hover:shadow-md',
               focusRing,
             ].join(' ')}
           >
-            <span className="flex items-start justify-between gap-2">
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-muted-foreground">Running low</span>
-                <span className={`mt-1 block text-3xl font-bold leading-none tabular-nums ${metrics.lowStockCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Running Low</p>
+                <p className={`mt-2 font-mono text-[28px] font-bold leading-none tracking-tight ${metrics.lowStockCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
                   {metrics.lowStockCount}
-                </span>
-                <span className="mt-1.5 block text-xs text-muted-foreground">
-                  {metrics.outOfStockCount} out of stock. {lowStockOnly ? 'Tap to show all.' : 'Tap to show these.'}
-                </span>
+                </p>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  {metrics.outOfStockCount} out of stock · {lowStockOnly ? 'tap to show all' : 'tap to filter'}
+                </p>
+              </div>
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-4 ${metrics.lowStockCount > 0 ? 'bg-amber-100 text-amber-600 ring-amber-50 dark:bg-amber-950/60 dark:text-amber-400 dark:ring-amber-900/30' : 'bg-muted text-muted-foreground ring-muted/30'}`}>
+                <AlertTriangle className="h-[18px] w-[18px]" aria-hidden />
               </span>
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${metrics.lowStockCount > 0 ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' : 'bg-muted text-muted-foreground'}`}>
-                <AlertTriangle className="h-5 w-5" aria-hidden />
-              </span>
-            </span>
+            </div>
           </button>
         </div>
       )}
@@ -339,7 +336,7 @@ export const ComponentCatalog: React.FC = () => {
       )}
 
       {/* ── Find parts ─────────────────────────────────────────────────── */}
-      <section aria-label="Find components" className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+      <section aria-label="Find components" className="space-y-4 rounded-2xl border border-border/80 bg-card p-5 shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input

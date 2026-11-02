@@ -12,7 +12,7 @@ export default defineConfig({
   },
   server: {
     allowedHosts: [
-      'enhancement-forwarding-meant-filing.trycloudflare.com',
+      'faster-mixer-pct-maybe.trycloudflare.com',
     ],
     host: '0.0.0.0',
   },

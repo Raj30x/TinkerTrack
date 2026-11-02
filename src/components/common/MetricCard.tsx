@@ -53,7 +53,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             <span
               className={cn(
                 'text-xs font-medium',
-                trend.isPositive ? 'text-emerald-600' : 'text-rose-600'
+                trend.isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
               )}
             >
               {trend.value}

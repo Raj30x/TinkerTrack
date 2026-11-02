@@ -35,7 +35,7 @@ const STATUS_CONFIG: Record<
   returned: {
     label: 'Returned',
     className:
-      'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
+      'bg-slate-500/10 text-slate-600 dark:text-slate-300 dark:bg-slate-500/20 border-slate-500/20',
   },
   rejected: {
     label: 'Rejected',

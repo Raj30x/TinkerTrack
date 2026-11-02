@@ -414,7 +414,7 @@ export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
             <input
               type="checkbox"
               id="comp-active"
-              className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+              className="h-4 w-4 rounded border-border bg-background text-primary focus:ring-primary"
               checked={isActive}
               onChange={(e) => setValue('is_active', e.target.checked)}
             />

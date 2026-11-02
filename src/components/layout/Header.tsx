@@ -1,94 +1,113 @@
 import React from 'react';
-import { Menu, Search, LogOut, LogIn, FlaskConical } from 'lucide-react';
+import { Menu, Search, LogOut, LogIn, Bell } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { useAuth } from '@/hooks/useAuth';
+import { cn } from '@/lib/utils';
 import type { UserRole } from '@/types';
 
 interface HeaderProps { onMenuClick: () => void; }
 
-const TITLES: Record<string, string> = {
-  '/': 'Dashboard',
-  '/inventory': 'Inventory',
-  '/borrowing': 'Borrowing',
-  '/requests': 'Borrowing',
-  '/users': 'Users',
-  '/reports': 'Reports',
+const TITLES: Record<string, { label: string; sub: string }> = {
+  '/': { label: 'Dashboard', sub: 'Your workspace overview' },
+  '/inventory': { label: 'Inventory', sub: 'Component catalog & stock' },
+  '/borrowing': { label: 'Borrowing', sub: 'Requests & loan management' },
+  '/users': { label: 'Users', sub: 'Accounts & role management' },
+  '/reports': { label: 'Reports', sub: 'Analytics & audit log' },
+};
+
+const ROLE_BADGE: Record<string, string> = {
+  admin:         'bg-rose-500   text-white',
+  lab_assistant: 'bg-amber-500  text-white',
+  faculty:       'bg-violet-500 text-white',
+  student:       'bg-blue-500   text-white',
 };
 
 export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
-  const { user, role, isAuthenticated, signOut } = useAuth();
+  const { user, profile, role, isAuthenticated, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const title = TITLES[location.pathname] ?? 'TinkerTrack';
 
+  const page = TITLES[location.pathname] ?? { label: 'TinkerTrack', sub: 'Lab management' };
   const handleSignOut = async () => { await signOut(); navigate('/login'); };
 
-  const roleVariant = (r: UserRole) => {
-    switch (r) {
-      case 'admin': return 'destructive' as const;
-      case 'lab_assistant': return 'secondary' as const;
-      case 'faculty': return 'outline' as const;
-      default: return 'success' as const;
-    }
-  };
-
-  const initials = (user?.full_name || 'LM').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+  const displayName = user?.full_name || profile?.full_name || 'Lab Member';
+  const initials = displayName.split(' ').map((s: string) => s[0]).join('').slice(0, 2).toUpperCase();
+  const rolePill = ROLE_BADGE[role as UserRole] ?? ROLE_BADGE.student;
+  const roleLabel = (role as string).replace(/_/g, ' ');
 
   return (
-    <header className="sticky top-0 z-30 flex h-[56px] w-full items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-xl supports-[backdrop-filter]:bg-card/70 sm:px-6">
-      {/* left */}
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={onMenuClick} className="h-8 w-8 lg:hidden" aria-label="Open navigation">
-          <Menu className="h-5 w-5" />
-        </Button>
+    <header className="sticky top-0 z-30 flex h-[60px] w-full items-center gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-xl sm:px-6">
+      {/* Hamburger (mobile) */}
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onMenuClick}
+        className="h-9 w-9 shrink-0 rounded-xl lg:hidden"
+        aria-label="Open navigation"
+      >
+        <Menu className="h-5 w-5" />
+      </Button>
 
-        {/* Mobile brand */}
-        <Link to="/" className="flex items-center gap-2 lg:hidden">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-foreground text-background">
-            <FlaskConical className="h-4 w-4" />
-          </span>
-          <span className="text-sm font-bold tracking-tight">TinkerTrack</span>
-        </Link>
-
-        {/* Desktop page title — quiet, editorial */}
-        <div className="hidden items-center gap-2 lg:flex">
-          <span className="text-sm font-semibold tracking-tight text-foreground">{title}</span>
-          <span className="hidden h-3 w-px bg-border sm:block" aria-hidden />
-          <span className="hidden text-xs text-muted-foreground sm:block">
-            {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
-          </span>
+      {/* Mobile brand logo */}
+      <Link to="/" className="flex items-center lg:hidden">
+        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 p-1 ring-1 ring-border">
+          <img src="/favicon.svg" alt="TinkerTrack Logo" className="h-full w-full object-contain" />
         </div>
-      </div>
+      </Link>
 
-      {/* right */}
-      <div className="flex items-center gap-1">
-        <Link to="/inventory" className="hidden h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground sm:inline-flex">
-          <Search className="h-3.5 w-3.5" /> Search
-        </Link>
+      {/* Search bar — center/left prominence matching reference */}
+      <Link
+        to="/inventory"
+        className="flex flex-1 max-w-[360px] h-9 items-center gap-2 rounded-full border border-border bg-muted/60 px-4 text-[12px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+      >
+        <Search className="h-3.5 w-3.5 shrink-0" />
+        <span className="flex-1">Search catalog...</span>
+        <span className="rounded bg-background px-1.5 font-mono text-[10px] text-muted-foreground/60">⌘K</span>
+      </Link>
+
+      {/* Spacer */}
+      <div className="flex-1" />
+
+      {/* Right group */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* Theme toggle */}
         <ThemeToggle variant="header" />
 
+        {/* Bell */}
+        <button
+          type="button"
+          className="relative flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-accent hover:text-accent-foreground"
+          aria-label="Notifications"
+        >
+          <Bell className="h-4.5 w-4.5" style={{ width: '18px', height: '18px' }} />
+        </button>
+
+        {/* User */}
         {isAuthenticated ? (
-          <div className="ml-1 flex items-center gap-2 border-l border-border pl-2 sm:pl-3">
-            <div className="hidden text-right sm:block">
-              <div className="text-xs font-semibold leading-none text-foreground">{user?.full_name || 'Lab Member'}</div>
-              <div className="mt-1 flex justify-end">
-                <Badge variant={roleVariant(role)} className="px-1.5 py-0 text-[9px] uppercase tracking-wider font-mono">
-                  {role.replace('_', ' ')}
-                </Badge>
-              </div>
+          <div className="flex items-center gap-2 border-l border-border pl-2 sm:pl-3">
+            <div className="hidden flex-col items-end text-right sm:flex">
+              <p className="text-[12px] font-semibold leading-none text-foreground">{displayName}</p>
+              <span className={cn('mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold capitalize', rolePill)}>
+                {roleLabel}
+              </span>
             </div>
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground text-[10px] font-bold tracking-wide text-background">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-[11px] font-bold tracking-wide text-primary-foreground shadow-sm">
               {initials}
             </div>
-            <Button variant="ghost" size="icon" onClick={handleSignOut} className="h-8 w-8 text-muted-foreground hover:text-destructive" title="Sign out" aria-label="Sign out">
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="hidden h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive sm:flex"
+              title="Sign out"
+              aria-label="Sign out"
+            >
               <LogOut className="h-4 w-4" />
-            </Button>
+            </button>
           </div>
         ) : (
-          <div className="ml-1 border-l border-border pl-2 sm:pl-3">
+          <div className="border-l border-border pl-3">
             <Button asChild variant="outline" size="sm" className="h-8 rounded-full text-xs">
               <Link to="/login"><LogIn className="mr-1.5 h-3.5 w-3.5" />Sign in</Link>
             </Button>
