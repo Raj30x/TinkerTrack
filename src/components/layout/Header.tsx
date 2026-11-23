@@ -1,6 +1,6 @@
 import React from 'react';
 import { Menu, Search, LogOut, LogIn, Bell } from 'lucide-react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { useAuth } from '@/hooks/useAuth';
@@ -8,14 +8,6 @@ import { cn } from '@/lib/utils';
 import type { UserRole } from '@/types';
 
 interface HeaderProps { onMenuClick: () => void; }
-
-const TITLES: Record<string, { label: string; sub: string }> = {
-  '/': { label: 'Dashboard', sub: 'Your workspace overview' },
-  '/inventory': { label: 'Inventory', sub: 'Component catalog & stock' },
-  '/borrowing': { label: 'Borrowing', sub: 'Requests & loan management' },
-  '/users': { label: 'Users', sub: 'Accounts & role management' },
-  '/reports': { label: 'Reports', sub: 'Analytics & audit log' },
-};
 
 const ROLE_BADGE: Record<string, string> = {
   admin:         'bg-rose-500   text-white',
@@ -27,9 +19,7 @@ const ROLE_BADGE: Record<string, string> = {
 export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   const { user, profile, role, isAuthenticated, signOut } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
-  const page = TITLES[location.pathname] ?? { label: 'TinkerTrack', sub: 'Lab management' };
   const handleSignOut = async () => { await signOut(); navigate('/login'); };
 
   const displayName = user?.full_name || profile?.full_name || 'Lab Member';

@@ -14,13 +14,10 @@ import {
   RefreshCw,
   Inbox,
   Boxes,
-  CircleAlert,
-  Timer,
   Plus,
   PackageSearch,
   TrendingUp,
   Zap,
-  Users,
   BarChart3,
   Calendar,
   Layers,
@@ -143,7 +140,7 @@ function statusPill(status: string) {
 
 // ════════════════════════════════════════════════════════════════════════════
 export const DashboardPage: React.FC = () => {
-  const { user, profile, isAdmin, isStaff, role } = useAuth();
+  const { user, profile, isStaff, role } = useAuth();
   const userName = user?.full_name || profile?.full_name || 'there';
   const firstName = userName.split(' ')[0] || 'there';
 

@@ -13,8 +13,10 @@ import {
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useAuth } from '@/hooks/useAuth';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, QueryClientContext, QueryClient } from '@tanstack/react-query';
 import { borrowingService } from '@/services/borrowing';
+
+const fallbackQueryClient = new QueryClient();
 
 // ── Types ─────────────────────────────────────────────────────────────────
 interface NavItem {
@@ -91,13 +93,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   });
 
   // Pending loan count for badge
-  const loanQueueQ = useQuery({
-    queryKey: ['sidebar-loan-queue'],
-    queryFn: () => borrowingService.fetchBorrowRequests({ page: 1, pageSize: 1, statusFilter: 'pending' }),
-    enabled: isStaff,
-    staleTime: 30_000,
-  });
-  const pendingCount = isStaff ? (loanQueueQ.data?.total ?? 0) : 0;
+  const hasQueryClient = Boolean(React.useContext(QueryClientContext));
+  const loanQueueQ = useQuery(
+    {
+      queryKey: ['sidebar-loan-queue'],
+      queryFn: () => borrowingService.fetchBorrowRequests({ page: 1, pageSize: 1, statusFilter: 'pending' }),
+      enabled: isStaff && hasQueryClient,
+      staleTime: 30_000,
+    },
+    React.useContext(QueryClientContext) ?? fallbackQueryClient
+  );
+  const pendingCount = isStaff ? (loanQueueQ.data?.count ?? 0) : 0;
 
   const displayName = user?.full_name || profile?.full_name || 'Lab Member';
   const initials = displayName.split(' ').map((s: string) => s[0]).join('').slice(0, 2).toUpperCase();

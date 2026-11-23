@@ -220,7 +220,7 @@ export const ComponentCatalog: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Component Catalog</h1>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Component Inventory Catalog</h1>
             <span className="rounded-full border border-border bg-muted/60 px-2.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
               {totalCount} {totalCount === 1 ? 'component' : 'components'}
             </span>
@@ -244,7 +244,7 @@ export const ComponentCatalog: React.FC = () => {
           {canManage && (
             <Button onClick={handleOpenCreate} className="h-9 gap-1.5 rounded-full text-xs font-semibold">
               <Plus className="h-3.5 w-3.5" aria-hidden />
-              Add component
+              Add Component
             </Button>
           )}
         </div>
@@ -342,7 +342,7 @@ export const ComponentCatalog: React.FC = () => {
           <Input
             type="search"
             aria-label="Search components"
-            placeholder="Search by name, part number, maker or MPN"
+            placeholder="Search by name, SKU, manufacturer, or MPN..."
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
             className="h-12 rounded-full pl-11 text-base"
