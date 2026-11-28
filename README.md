@@ -1,191 +1,80 @@
-<div align="center">
+# TinkerTrack
 
-# 🔧 TinkerTrack
+TinkerTrack is an electronics lab inventory and borrowing app for students, faculty, lab assistants, and administrators. Students find components, request loans, and follow return dates. Staff manage stock and borrowing requests. Administrators manage users and review audit reports.
 
-**Modern electronics lab inventory management for universities and research facilities**
+## Screenshots
 
-[![Built with React](https://img.shields.io/badge/React-18+-61dafb?logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.5+-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Powered by Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ecf8e?logo=supabase&logoColor=white)](https://supabase.com/)
-[![Tests](https://img.shields.io/badge/tests-316%20passing-success)](./src/test)
+| Sign-in portals | Student dashboard |
+| --- | --- |
+| ![Role selection screen](docs/screenshots/portals.png) | ![Student dashboard](docs/screenshots/student-dashboard.png) |
 
-*Track components, manage borrowing, and keep your lab organized—all in one place.*
+![Administrator dashboard](docs/screenshots/admin-dashboard.png)
 
-[Features](#-features) • [Quick Start](#-quick-start) • [Tech Stack](#-tech-stack) • [Documentation](#-documentation)
+The dashboard screenshots use simulated accounts and empty data so no institutional records are exposed.
 
-</div>
+## Features
 
----
+- Search the component catalog and view availability, storage location, and component information.
+- Submit borrowing requests and track approval, issue, return, and overdue states.
+- Manage stock receipts, adjustments, and low-stock items with the appropriate staff role.
+- Review inventory, borrowing, transaction, and audit reports.
+- Use role-specific navigation with Supabase Row Level Security authorization.
+- Switch between light and dark themes on desktop and mobile.
 
-## 🎯 What is TinkerTrack?
+## Stack
 
-TinkerTrack is a full-stack web app that helps university labs manage their electronics inventory. Students can browse components and submit borrowing requests. Lab staff can track stock levels, approve loans, and monitor returns. Everything is logged automatically for accountability.
+React 18, TypeScript, Vite, Tailwind CSS, Radix UI, TanStack Query, React Hook Form, Zod, and Supabase Auth and PostgreSQL. Tests use Vitest and React Testing Library.
 
-Built with modern web technologies and designed for real-world lab workflows.
+## Run locally
 
-## ✨ Features
-
-### 📦 Inventory Management
-- **Smart component catalog** with multi-field search (name, SKU, manufacturer, part number)
-- **Real-time stock tracking** across storage locations
-- **Low-stock alerts** and automatic threshold monitoring
-- **Datasheet attachments** for technical specs
-
-### 🔄 Borrowing Workflow
-- **Student self-service requests** for multiple components
-- **Staff approval pipeline** with project justification
-- **Hardware checkout and return processing**
-- **Partial returns** supported for multi-item loans
-
-### 👥 Role-Based Access
-- **Four role levels**: Student, Faculty, Lab Assistant, Admin
-- **Permission-based UI** — users only see what they can access
-- **Secure authorization** via PostgreSQL Row Level Security (RLS)
-
-### 📊 Reports & Auditing
-- **Complete transaction history** for compliance
-- **Inventory reports** with export options
-- **User activity tracking** and borrowing statistics
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- **Node.js** 18+ ([download](https://nodejs.org/))
-- **npm** 9+
-- **Supabase account** (free tier works fine)
-
-### Installation
+You need Node.js and npm, plus a Supabase project with this repository's database migrations applied.
 
 ```bash
-# Clone the repo
 git clone https://github.com/Raj30x/TinkerTrack.git
 cd TinkerTrack
-
-# Install dependencies
-npm install
-
-# Set up environment variables
-cp .env.example .env
-# Windows users: Copy-Item .env.example .env
+npm ci
 ```
 
-### Configuration
-
-Open `.env` and add your Supabase credentials:
+Copy `.env.example` to `.env.local` and fill in the project URL and a public client key. `VITE_SUPABASE_PUBLISHABLE_KEY` is preferred. `VITE_SUPABASE_ANON_KEY` is also supported.
 
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key-here
+VITE_SUPABASE_PUBLISHABLE_KEY=your-public-key
 ```
 
-> 💡 **Find these values** in your Supabase project settings under API.
-
-### Run Locally
+Apply the SQL files in `supabase/migrations` in filename order. See [deployment.md](docs/deployment.md) for database setup and initial administrator provisioning. Then start the app.
 
 ```bash
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173) and you're good to go! 🎉
+Open the local URL printed by Vite. For a production build, run `npm run build` and serve the generated `dist` directory with SPA fallback to `index.html`.
 
-## 🛠️ Tech Stack
-
-**Frontend**
-- React 18 + TypeScript (strict mode)
-- Vite for blazing-fast builds
-- Tailwind CSS + shadcn/ui components
-- TanStack Query for server state
-- React Hook Form + Zod validation
-
-**Backend**
-- Supabase (PostgreSQL + Auth + Storage)
-- Row Level Security for authorization
-- Stored procedures for complex transactions
-- Version-controlled SQL migrations
-
-**Testing**
-- Vitest (316 tests across 14 suites)
-- React Testing Library
-- ESLint + TypeScript strict checks
-
-## 📂 Project Structure
-
-```
-src/
-├── features/          # Feature modules (auth, inventory, borrowing, reports)
-├── components/        # Reusable UI components
-├── pages/            # Route-level page components
-├── services/         # API service layer
-├── hooks/            # Custom React hooks
-├── types/            # TypeScript definitions
-└── schemas/          # Zod validation schemas
-
-supabase/
-├── migrations/       # Database schema versions
-└── tests/            # SQL test suites
-
-docs/
-├── architecture.md   # System design
-├── database.md       # Schema reference
-└── deployment.md     # Production guide
-```
-
-## 📜 Available Commands
-
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start development server with hot reload |
-| `npm run build` | Build optimized production bundle |
-| `npm run preview` | Preview production build locally |
-| `npm test` | Run all tests |
-| `npm run test:watch` | Run tests in watch mode |
-| `npm run lint` | Lint codebase with ESLint |
-| `npm run typecheck` | Check TypeScript types |
-
-## 📖 Documentation
-
-- **[Architecture Overview](./docs/architecture.md)** — System design and component topology
-- **[Database Schema](./docs/database.md)** — Tables, relationships, and state machines
-- **[Deployment Guide](./docs/deployment.md)** — Production setup and configuration
-- **[Engineering Guidelines](./docs/AGENTS.md)** — Development standards and conventions
-
-## 🔒 Security
-
-- All API access protected by PostgreSQL RLS policies
-- Stored procedures run with `SECURITY DEFINER` and hardened search paths
-- Client uses anonymous key — no secrets in frontend code
-- Audit trail for all inventory transactions
-
-**Never commit `.env` files or API keys to version control.**
-
-## 🧪 Testing
-
-Run the full test suite:
+## Checks
 
 ```bash
 npm test
+npm run lint
+npm run build
 ```
 
-Tests cover:
-- Component rendering and user interactions
-- Authentication and authorization flows
-- Inventory management operations
-- Borrowing workflow state transitions
-- Database-level security policies
+Other scripts include `npm run typecheck`, `npm run test:watch`, and `npm run preview`.
 
-## 🤝 Contributing
+## Project layout
 
-This is a private institutional project. For access or collaboration inquiries, please contact the repository owner.
+- `src/pages` contains route screens, including dashboards and sign-in flows.
+- `src/features` contains inventory, borrowing, authentication, reports, and dashboard UI.
+- `src/services` contains Supabase-backed data access.
+- `supabase/migrations` contains ordered database changes.
+- `supabase/tests` contains database authorization checks.
+- `docs` contains architecture, database, deployment, and testing references.
 
-## 📄 License
+## Deployment
 
-Proprietary — Internal use only.
+The frontend is a static Vite build. Configure `VITE_SUPABASE_URL` and a public Supabase key in your hosting provider's build environment, run `npm ci` and `npm run build`, and publish `dist`. Configure the host to route unknown paths to `index.html` so direct visits to app routes work. Add the deployed origin and required auth redirect URLs in Supabase before sign-in testing. Follow the [deployment guide](docs/deployment.md) for migration and administrator setup.
 
----
+Never put a Supabase service-role key in a `VITE_` variable or commit local environment files. The browser key is public, so database access depends on Row Level Security policies.
 
-<div align="center">
+## License
 
-**Built with ❤️ for electronics labs everywhere**
-
-</div>
+This repository does not currently include a license file. Contact the repository owner before reusing or redistributing the project.
