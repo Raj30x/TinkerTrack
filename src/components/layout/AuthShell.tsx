@@ -24,6 +24,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
   const isDark = resolvedTheme === 'dark';
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = window.setInterval(() => {
       setActive((prev) => (prev + 1) % SLIDES.length);
     }, 5200);
@@ -31,7 +32,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
   }, []);
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f0f3f8] px-4 py-10 dark:bg-[#0b1220]">
+    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#f0f3f8] px-4 py-10 dark:bg-[#0b1220]">
       {/* Theme toggle — top-right, always reachable on auth screens */}
       <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
         <ThemeToggle variant="auth" />
@@ -43,7 +44,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
             key={src}
             src={src}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-&lsqb;1400ms&rsqb; ease-in-out"
+            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 motion-reduce:transition-none ease-in-out"
             style={{
               opacity: i === active ? 0.72 : 0,
               filter: 'blur(8px) saturate(1) brightness(1.03)',
@@ -77,19 +78,6 @@ export const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
         </p>
       </div>
 
-      {/* Slide indicators (very subtle) */}
-      <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
-        {SLIDES.map((_, i) => (
-          <span
-            key={i}
-            className="h-1 rounded-full transition-all duration-500"
-            style={{
-              width: i === active ? 18 : 6,
-              background: i === active ? 'hsl(var(--primary) / 0.55)' : 'hsl(var(--muted-foreground) / 0.18)',
-            }}
-          />
-        ))}
-      </div>
     </div>
   );
 };

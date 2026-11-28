@@ -95,7 +95,7 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
         </MemoryRouter>
       );
 
-      expect(screen.getByText('TinkerTrack Laboratory')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Choose your sign-in portal' })).toBeInTheDocument();
       expect(screen.getByText('Student Portal')).toBeInTheDocument();
       expect(screen.getByText('Faculty Portal')).toBeInTheDocument();
       expect(screen.getByText('Lab Assistant Portal')).toBeInTheDocument();

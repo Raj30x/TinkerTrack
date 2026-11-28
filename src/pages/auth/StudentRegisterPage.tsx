@@ -1,3 +1,4 @@
+import { AuthShell } from '@/components/layout/AuthShell';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -78,9 +79,9 @@ export const StudentRegisterPage: React.FC = () => {
 
   if (isRegistered) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12 sm:px-6 lg:px-8">
+      <AuthShell>
         <div className="w-full max-w-md space-y-6">
-          <Card className="border-border bg-card shadow-sm text-center">
+          <Card className="rounded-2xl border-border/60 bg-card/95 shadow-xl backdrop-blur text-center">
             <CardHeader className="pb-4">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary mb-2">
                 <Check className="h-6 w-6" />
@@ -105,15 +106,15 @@ export const StudentRegisterPage: React.FC = () => {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12 sm:px-6 lg:px-8">
+    <AuthShell>
       <div className="w-full max-w-md space-y-6">
         {/* Branding Header */}
-        <div className="flex flex-col items-center text-center">
+        <div className="flex flex-col items-center rounded-2xl border border-border/60 bg-card/95 p-4 text-center shadow-sm">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
             <GraduationCap className="h-6 w-6" />
           </div>
@@ -126,7 +127,7 @@ export const StudentRegisterPage: React.FC = () => {
         </div>
 
         {/* Registration Card */}
-        <Card className="border-border bg-card shadow-sm">
+        <Card className="rounded-2xl border-border/60 bg-card/95 shadow-xl backdrop-blur">
           <CardHeader className="pb-4">
             <div className="flex items-center justify-between">
               <CardTitle className="text-lg font-semibold text-foreground">
@@ -375,13 +376,13 @@ export const StudentRegisterPage: React.FC = () => {
         </Card>
 
         {/* Return to Portals Link */}
-        <div className="text-xs text-muted-foreground px-1">
+        <div className="rounded-xl bg-card/95 p-3 text-center text-xs">
           <Link to="/auth" className="text-primary hover:underline font-medium">
             &larr; Return to All Portals
           </Link>
         </div>
       </div>
-    </div>
+    </AuthShell>
   );
 };
 
