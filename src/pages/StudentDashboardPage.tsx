@@ -21,7 +21,6 @@ import {
   Clock3,
   Hourglass,
   PackageCheck,
-  Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -385,7 +384,7 @@ export const StudentDashboardPage: React.FC = () => {
 
       {/* ── 2. QUICK ACTIONS ─────────────────────────────────────────────── */}
       <motion.section variants={item} className="space-y-3">
-        <h2 className="px-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">What would you like to do?</h2>
+        <h2 className="px-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Quick Actions</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Link
             to="/borrowing"
@@ -670,7 +669,6 @@ export const StudentDashboardPage: React.FC = () => {
 
       {/* ── 5. SYSTEM MODULES ────────────────────────────────────────────── */}
       <motion.section variants={item} className="space-y-3">
-        <h2 className="px-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">System Modules</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Link to="/inventory" className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:border-primary/40 hover:shadow-md">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground ring-1 ring-border transition group-hover:bg-primary group-hover:text-primary-foreground">
@@ -707,12 +705,6 @@ export const StudentDashboardPage: React.FC = () => {
             </div>
             <ChevronRight className="h-4 w-4 text-muted-foreground/40 transition group-hover:translate-x-0.5 group-hover:text-primary" />
           </Link>
-        </div>
-
-        {/* Restricted notice */}
-        <div className="flex items-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 px-4 py-3 text-[11px] text-muted-foreground">
-          <Sparkles className="h-3.5 w-3.5" />
-          User management, inventory tools and audit logs are available to lab staff and administrators.
         </div>
       </motion.section>
 
