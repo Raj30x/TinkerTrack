@@ -6,7 +6,6 @@ import {
   ClipboardList,
   Users,
   FileBarChart,
-  LogOut,
   Inbox,
   PackageSearch,
   ChevronRight,
@@ -84,7 +83,7 @@ const NavRow: React.FC<{ item: NavItem; onClose?: () => void }> = ({ item, onClo
 interface SidebarProps { isOpen?: boolean; onClose?: () => void; }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { isAdmin, isStaff, signOut, isAuthenticated, user, profile, role } = useAuth();
+  const { isAdmin, isStaff, isAuthenticated, user, profile, role } = useAuth();
 
   const filtered = navItems.filter((i) => {
     if (i.roleRequirement === 'admin') return isAdmin;
@@ -169,11 +168,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         {/* Thin separator */}
         <div className="relative z-10 mx-4 h-px bg-white/10" />
 
-        {/* ── Navigation ─────────────────────────────────────────────────── */}
+        {/* ── Navigation + Quick Links ────────────────────────────────────── */}
         <div className="relative z-10 min-h-0 flex-1 overflow-y-auto px-3 py-4">
-          <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/30">
-            Navigation
-          </p>
           <nav className="space-y-0.5">
             {filtered.map((item) => (
               <NavRow key={item.href} item={item} onClose={onClose} />
@@ -183,8 +179,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           {/* ── Quick Links ──────────────────────────────────────────────── */}
           {quickLinks.length > 0 && (
             <div className="mt-6">
-              <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/30">
-                Quick Links
+              <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/25">
+                Quick access
               </p>
               <div className="space-y-0.5">
                 {quickLinks.map((ql) => (
@@ -245,7 +241,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           )}
         </div>
 
-        {/* ── User card ──────────────────────────────────────────────────── */}
+        {/* ── User card (no logout — logout is in Header) ─────────────────── */}
         {isAuthenticated && (user || profile) && (
           <div className="relative z-10 shrink-0 p-3">
             <div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 backdrop-blur-sm">
@@ -261,36 +257,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                     {roleLabel}
                   </span>
                 </div>
-                {/* Sign out */}
-                <button
-                  type="button"
-                  onClick={() => signOut()}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/40 transition hover:bg-white/10 hover:text-white"
-                  title="Sign out"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
               </div>
             </div>
           </div>
         )}
-
-        {/* ── Brand footer card matching reference ───────────────────────── */}
-        <div className="relative z-10 px-4 pb-4">
-          <div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 backdrop-blur-sm">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 p-1 ring-1 ring-white/20">
-                <img src="/favicon.svg" alt="TinkerTrack Logo" className="h-full w-full object-contain" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-display text-[13px] font-bold text-white leading-tight">TinkerTrack</p>
-                <p className="text-[10px] text-white/50 leading-snug mt-0.5">
-                  Hardware inventory & borrowing management for labs
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
       </aside>
     </>
   );
