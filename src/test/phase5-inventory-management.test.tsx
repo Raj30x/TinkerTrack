@@ -512,7 +512,7 @@ describe('Phase 5 — ComponentCatalog Rendering & Filtering', () => {
     // BME280: low stock (4 <= threshold 8)
     expect(screen.getByText('Low Stock')).toBeInTheDocument();
     // 10k Resistor: inactive (is_active: false) => Inactive badge
-    expect(screen.getByText('Inactive')).toBeInTheDocument();
+    expect(within(screen.getByText('10k Ohm Resistor 0805 SMD').closest('tr')!).getByText('Inactive')).toBeInTheDocument();
   });
 
   it('shows physical, reserved, and available stock columns in the table', async () => {
@@ -665,7 +665,7 @@ describe('Phase 5 — ComponentCatalog Rendering & Filtering', () => {
       expect(screen.getByText('NE555 Precision Timer IC')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('Low Stock Only')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Only parts running low/i })).toBeInTheDocument();
   });
 
   it('shows replenishment summary banner for staff when low stock count > 0', async () => {
@@ -715,7 +715,7 @@ describe('Phase 5 — ComponentCatalog Rendering & Filtering', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Database Query Error')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
       expect(screen.getByText('Database connection refused.')).toBeInTheDocument();
     });
   });
@@ -728,7 +728,7 @@ describe('Phase 5 — ComponentCatalog Rendering & Filtering', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Sync Stock')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
     });
   });
 });

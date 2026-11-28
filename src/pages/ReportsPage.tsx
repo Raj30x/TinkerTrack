@@ -322,7 +322,7 @@ export const ReportsPage: React.FC = () => {
         <EmptyState
           icon={Shield}
           title="Access Restricted"
-          description="Reports and audit logs are available to administrators and lab assistants only. Please contact your laboratory administrator if you require access."
+          description="Ask a lab administrator if you need access to reports."
         />
       </div>
     );
@@ -330,27 +330,7 @@ export const ReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Reports &amp; Audit
-            </h1>
-            <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
-              Staff Access
-            </span>
-            {isAdmin && (
-              <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400">
-                Admin
-              </span>
-            )}
-          </div>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            Inventory analytics, transaction history, borrowing lifecycle reports, and immutable audit trail.
-          </p>
-        </div>
-      </div>
+      <h1 className="workspace-page-heading font-display text-2xl font-bold tracking-tight sm:text-3xl">Reports &amp; Audit</h1>
 
       {/* Tabbed Reports */}
       <Tabs defaultValue="category" className="space-y-4">

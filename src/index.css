@@ -164,3 +164,38 @@ html.dark body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: hsl(var(--muted-foreground) / 0.2); border-radius: 9999px; }
 ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.35); }
+
+.lab-workspace main {
+  background-image: linear-gradient(hsl(var(--background) / .94), hsl(var(--background) / .98)), url('/images/auth/lab-1.webp');
+  background-size: cover;
+  background-position: center;
+}
+
+/* Light workspace surfaces, shared by every signed-in route. */
+html:not(.dark) .lab-workspace {
+  --background: 223 33% 93%;
+  --border: 225 22% 80%;
+  --muted-foreground: 225 16% 35%;
+}
+html:not(.dark) .lab-workspace main {
+  background-image: radial-gradient(ellipse at top right, #cdd7f4, transparent 55%);
+}
+html:not(.dark) .workspace-nav {
+  --foreground: 222 50% 98%;
+  --muted-foreground: 224 35% 82%;
+  --muted: 229 36% 28%;
+  --primary: 234 83% 61%;
+  background: linear-gradient(165deg, #232f55, #19213d 65%);
+  border-color: #253150;
+}
+html:not(.dark) .workspace-nav [aria-current="page"] {
+  background: #4255c4;
+  box-shadow: inset 3px 0 #b8c6ff;
+}
+html:not(.dark) .workspace-page-heading {
+  border-left: 4px solid hsl(var(--primary));
+  padding-left: 1rem;
+}
+html:not(.dark) .lab-workspace thead {
+  background-color: #e7ecf8;
+}

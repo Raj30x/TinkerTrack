@@ -217,7 +217,7 @@ export const ComponentCatalog: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-8">
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Component Inventory Catalog</h1>
@@ -226,7 +226,7 @@ export const ComponentCatalog: React.FC = () => {
             </span>
           </div>
           <p className="mt-1.5 max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
-            Find parts, check availability, locate the bin. Tap any row for the full datasheet.
+            Open component details to see specifications and storage locations.
           </p>
         </div>
 

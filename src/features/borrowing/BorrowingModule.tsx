@@ -156,7 +156,7 @@ export const BorrowingModule: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="workspace-page-heading flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -166,11 +166,7 @@ export const BorrowingModule: React.FC = () => {
               {result.count} {result.count === 1 ? 'request' : 'requests'}
             </span>
           </div>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            {isStaff
-              ? 'Review, approve, issue and track all lab hardware loan requests.'
-              : 'Submit and track your hardware loan requests for lab projects.'}
-          </p>
+
         </div>
 
         <div className="flex items-center gap-2">

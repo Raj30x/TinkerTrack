@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Users,
   Shield,
-  UserCheck,
   Search,
   Loader2,
   RefreshCw,
@@ -280,16 +279,14 @@ export const UsersPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-8">
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="workspace-page-heading flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Users &amp; Roles</h1>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400">
-              <Lock className="h-3 w-3" aria-hidden />Admins only
-            </span>
+
           </div>
           <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-            Manage lab accounts, assign roles, and review access requests from faculty and lab assistants.
+            Manage accounts and review access requests.
           </p>
         </div>
         <Button
@@ -641,30 +638,7 @@ export const UsersPage: React.FC = () => {
         </Tabs>
       )}
 
-      {/* ── What each role can do ──────────────────────────────────────── */}
-      <Card className="border-border bg-muted/20">
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-base font-semibold">
-            <Shield className="h-4 w-4 text-primary" aria-hidden /> What each role can do
-          </CardTitle>
-          <CardDescription className="text-sm">Check this before you change someone’s role.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
-          {[
-            { icon: 'text-emerald-600', title: 'Student', text: 'Browse the catalog, request components and track their own loans. Cannot change stock.' },
-            { icon: 'text-blue-600', title: 'Lab assistant', text: 'Manage inventory, process eligible requests, and issue and receive equipment.' },
-            { icon: 'text-destructive', title: 'Administrator', text: 'Change user roles, manage system settings and view audit logs.' },
-          ].map((r) => (
-            <div key={r.title} className="space-y-1 rounded-xl border border-border bg-card p-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <UserCheck className={`h-4 w-4 ${r.icon}`} aria-hidden />
-                {r.title}
-              </div>
-              <p className="text-sm leading-relaxed text-muted-foreground">{r.text}</p>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+
     </div>
   );
 };
