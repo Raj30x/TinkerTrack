@@ -138,13 +138,14 @@ describe('Role-Based Strict Visibility Across Modules', () => {
     });
   });
 
-  describe('Dashboard Role-Based Module Cards', () => {
-    it('regular users only see Component Inventory and Borrowing Requests cards', () => {
+  describe('Dashboard and navigation by role', () => {
+    it('students see their borrowing workspace and authorized navigation', () => {
       const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       render(
         <QueryClientProvider client={qc}>
           <AuthContext.Provider value={createMockAuth('student')}>
             <MemoryRouter>
+              <Sidebar />
               <DashboardPage />
             </MemoryRouter>
           </AuthContext.Provider>
@@ -159,15 +160,16 @@ describe('Role-Based Strict Visibility Across Modules', () => {
       // STRICTLY HIDDEN from non-staff / non-admin
       expect(screen.queryByText('User Management')).not.toBeInTheDocument();
       expect(screen.queryByText('Reports & Audit')).not.toBeInTheDocument();
-      expect(screen.queryByText('Staff operations')).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Stock activity' })).not.toBeInTheDocument();
     });
 
-    it('administrators see User Management and Reports cards on Dashboard', () => {
+    it('administrators see the lab overview and management links', () => {
       const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       render(
         <QueryClientProvider client={qc}>
           <AuthContext.Provider value={createMockAuth('admin')}>
             <MemoryRouter>
+              <Sidebar />
               <DashboardPage />
             </MemoryRouter>
           </AuthContext.Provider>
@@ -178,7 +180,7 @@ describe('Role-Based Strict Visibility Across Modules', () => {
       expect(screen.getByText('Borrowing Requests')).toBeInTheDocument();
       expect(screen.getByText('User Management')).toBeInTheDocument();
       expect(screen.getByText('Reports & Audit')).toBeInTheDocument();
-      expect(screen.getByText('Staff operations')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Stock activity' })).toBeInTheDocument();
     });
   });
 

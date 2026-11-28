@@ -308,35 +308,35 @@ describe('DashboardPage', () => {
     renderDashboard();
     await waitFor(() => {
       // Check for hero section content that's always present
-      expect(screen.getByText('Live System')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Lab overview' })).toBeInTheDocument();
     });
   });
 
   it('renders admin badge for admin user', async () => {
     renderDashboard();
     await waitFor(() => {
-      expect(screen.getByText('Administrator')).toBeInTheDocument();
+      expect(screen.getByText('Administrator workspace')).toBeInTheDocument();
     });
   });
 
   it('shows staff stock sections for staff', async () => {
     renderDashboard();
     await waitFor(() => {
-      expect(screen.getByText('Low stock')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Lab Health' })).toBeInTheDocument();
     });
   });
 
   it('does not show staff stock sections for student', async () => {
     renderDashboard(mockStudentAuth);
     await waitFor(() => {
-      expect(screen.queryByText('Low stock')).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Lab Health' })).not.toBeInTheDocument();
     });
   });
 
-  it('shows User Management card for admin', async () => {
+  it('shows the request queue for admin', async () => {
     renderDashboard();
     await waitFor(() => {
-      expect(screen.getByText('User Management')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Request queue' })).toBeInTheDocument();
     });
   });
 
@@ -347,10 +347,10 @@ describe('DashboardPage', () => {
     });
   });
 
-  it('shows staff quick reference for admin', async () => {
+  it('shows stock activity for admin', async () => {
     renderDashboard();
     await waitFor(() => {
-      expect(screen.getByText('Staff operations')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Stock activity' })).toBeInTheDocument();
     });
   });
 });
@@ -377,7 +377,7 @@ describe('ReportsPage', () => {
   it('renders page header', async () => {
     renderReports();
     await waitFor(() => {
-      expect(screen.getByText('Reports & Audit Logs')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Reports & Audit' })).toBeInTheDocument();
     });
   });
 

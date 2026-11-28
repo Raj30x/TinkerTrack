@@ -1,14 +1,7 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { DashboardPage } from '@/pages/DashboardPage';
-import { StudentDashboardPage } from '@/pages/StudentDashboardPage';
-import { useAuth } from '@/hooks/useAuth';
 import { InventoryPage } from '@/pages/InventoryPage';
-
-function RoleAwareDashboard() {
-  const { isStudent } = useAuth();
-  return isStudent ? <StudentDashboardPage /> : <DashboardPage />;
-}
+import { DashboardPage } from '@/pages/DashboardPage';
 import { BorrowingPage } from '@/pages/BorrowingPage';
 import { UsersPage } from '@/pages/UsersPage';
 import { ReportsPage } from '@/pages/ReportsPage';
@@ -92,7 +85,7 @@ export const routes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: <RoleAwareDashboard />,
+        element: <DashboardPage />,
       },
       {
         path: 'inventory',
