@@ -22,6 +22,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -37,12 +38,14 @@ interface ComponentDetailDialogProps {
   component: ComponentWithRelations | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onBorrow?: () => void;
 }
 
 export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
   component,
   open,
   onOpenChange,
+  onBorrow,
 }) => {
   const { isAdmin, isLabAssistant } = useAuth();
   const isStaff = isAdmin || isLabAssistant;
@@ -134,6 +137,9 @@ export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
             </DialogDescription>
           )}
         </DialogHeader>
+        {onBorrow && component.is_active && component.available_quantity > 0 && (
+          <Button onClick={onBorrow}>Request this component</Button>
+        )}
 
         <div className="space-y-6 pt-2">
           {/* Real Stock Levels Grid */}

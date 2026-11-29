@@ -38,6 +38,7 @@ interface NewBorrowRequestDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
+  initialComponent?: ComponentWithRelations;
 }
 
 function tomorrowDateString(): string {
@@ -136,6 +137,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
   open,
   onOpenChange,
   onSuccess,
+  initialComponent,
 }) => {
   const { user, profile } = useAuth();
 
@@ -216,10 +218,10 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
         course_code: '',
         expected_return_date: tomorrowDateString(),
         notes: '',
-        items: [],
+        items: initialComponent ? [{ component_id: initialComponent.id, quantity_requested: 1 }] : [],
       });
     }
-  }, [open, reset]);
+  }, [open, reset, initialComponent]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -280,7 +282,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
   };
   const goBack = () => setStep((s) => Math.max(0, s - 1));
 
-  const getComponent = (id: string) => components.find((c) => c.id === id);
+  const getComponent = (id: string) => components.find((c) => c.id === id) ?? (initialComponent?.id === id ? initialComponent : undefined);
 
   // Filter dropdown list — exclude already-added
   const filteredComponents = components.filter(

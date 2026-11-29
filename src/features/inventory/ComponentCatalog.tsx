@@ -33,6 +33,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ComponentTable } from './ComponentTable';
+import { NewBorrowRequestDialog } from '@/features/borrowing/NewBorrowRequestDialog';
 import { ComponentDetailDialog } from './ComponentDetailDialog';
 import { ComponentFormDialog } from './ComponentFormDialog';
 import { StockReceiptDialog } from './StockReceiptDialog';
@@ -54,7 +55,8 @@ const AVAILABILITY_CHIPS: { value: string; label: string }[] = [
 ];
 
 export const ComponentCatalog: React.FC = () => {
-  const { isAdmin, isLabAssistant } = useAuth();
+  const { isAdmin, isLabAssistant, isStudent } = useAuth();
+  const [borrowComponent, setBorrowComponent] = useState<ComponentWithRelations | null>(null);
   const canManage = isAdmin || isLabAssistant;
 
   // Catalog data state
@@ -582,10 +584,15 @@ export const ComponentCatalog: React.FC = () => {
 
       {/* Modals & dialogs (unchanged) */}
       <ComponentDetailDialog
+        onBorrow={isStudent ? () => { setBorrowComponent(detailComponent); setDetailComponent(null); } : undefined}
         component={detailComponent}
         open={Boolean(detailComponent)}
         onOpenChange={(open) => !open && setDetailComponent(null)}
       />
+
+      {borrowComponent && <NewBorrowRequestDialog open initialComponent={borrowComponent}
+        onOpenChange={(open) => !open && setBorrowComponent(null)}
+        onSuccess={handleMutationSuccess} />}
 
       <ComponentFormDialog
         component={formComponent}
