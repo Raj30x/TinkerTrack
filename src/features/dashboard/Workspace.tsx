@@ -129,13 +129,23 @@ export function Workspace({ student }: { student: boolean }) {
   const requests = useQuery({
     queryKey: ['dashboard-requests', id, staff],
     enabled: isSupabaseConfigured && !!id,
-    queryFn: () =>
-      borrowingService.fetchBorrowRequests({
-        page: 1,
-        pageSize: 20,
-        sortOrder: 'desc',
-        ...(staff ? {} : { userId: id }),
-      }),
+    queryFn: async () => {
+      const data: BorrowRequestWithDetails[] = [];
+      let page = 1;
+      let totalPages = 1;
+      let count = 0;
+      do {
+        const result = await borrowingService.fetchBorrowRequests({
+          page, pageSize: 100, sortOrder: 'desc',
+          ...(staff ? {} : { userId: id }),
+        });
+        data.push(...result.data);
+        count = result.count;
+        totalPages = result.totalPages;
+        page += 1;
+      } while (page <= totalPages);
+      return { data, count };
+    },
   });
   const metrics = useQuery({
     queryKey: ['dashboard-metrics'],
@@ -185,9 +195,9 @@ export function Workspace({ student }: { student: boolean }) {
     );
   });
   const deadlines = rows
-    .filter((r) => onLoan(r) && r.expected_return_date)
+    .filter((r) => onLoan(r) && (r.expected_return_date || r.required_date))
     .sort((a, b) =>
-      a.expected_return_date!.localeCompare(b.expected_return_date!),
+      (a.expected_return_date || a.required_date)!.localeCompare((b.expected_return_date || b.required_date)!),
     )
     .slice(0, 4);
   const summary = metrics.data;
@@ -266,7 +276,7 @@ export function Workspace({ student }: { student: boolean }) {
         />
         <Metric
           icon={Layers}
-          label={staff ? 'On loan' : 'Recent active loans'}
+          label={staff ? 'On loan' : 'Active loans'}
           value={
             staff
               ? summary?.issued_items
@@ -295,8 +305,8 @@ export function Workspace({ student }: { student: boolean }) {
               <label>
                 <Search size={16} />
                 <input
-                  aria-label="Search recent requests"
-                  placeholder="Search recent requests"
+                  aria-label="Search requests"
+                  placeholder="Search requests"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -318,7 +328,7 @@ export function Workspace({ student }: { student: boolean }) {
               empty={!visible.length}
               message={
                 search || filter !== 'All'
-                  ? 'No recent requests match these filters.'
+                  ? 'No requests match these filters.'
                   : staff
                     ? 'New borrowing requests will appear here for review.'
                     : 'Your requests will appear here once you borrow a component.'
@@ -350,7 +360,7 @@ export function Workspace({ student }: { student: boolean }) {
             <DataBlock
               query={requests}
               empty={!deadlines.length}
-              message="No return dates for your recent active loans."
+              message="No return dates for active loans."
             >
               {deadlines.map((r) => (
                 <button
