@@ -24,12 +24,14 @@ interface RequestDetailDialogProps {
   request: BorrowRequestWithDetails | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  actions?: React.ReactNode;
 }
 
 export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
   request,
   open,
   onOpenChange,
+  actions,
 }) => {
   if (!request) return null;
 
@@ -64,6 +66,7 @@ export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
             <p className="text-sm text-muted-foreground">{request.project_name}</p>
           )}
         </DialogHeader>
+        {actions}
 
         <div className="space-y-5 pt-2">
           {/* Key info grid */}

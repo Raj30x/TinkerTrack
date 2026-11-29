@@ -28,6 +28,10 @@ import {
 import { RequestDetailDialog } from '@/features/borrowing/RequestDetailDialog';
 import { RequestStatusBadge } from '@/features/borrowing/RequestStatusBadge';
 import { NewBorrowRequestDialog } from '@/features/borrowing/NewBorrowRequestDialog';
+import { ApproveRejectDialog } from '@/features/borrowing/ApproveRejectDialog';
+import { IssueDialog } from '@/features/borrowing/IssueDialog';
+import { ReturnDialog } from '@/features/borrowing/ReturnDialog';
+import { Button } from '@/components/ui/button';
 import './workspace.css';
 
 const roles = {
@@ -119,12 +123,19 @@ export function Workspace({ student }: { student: boolean }) {
   const id = user?.id ?? profile?.id;
   const staff = !student && isStaff;
   const staffEnabled = isSupabaseConfigured && staff;
-  const [filter, setFilter] = useState<(typeof filters)[number]>('All');
+  const [filter, setFilter] = useState<(typeof filters)[number]>(staff ? 'Pending' : 'All');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<BorrowRequestWithDetails | null>(
     null,
   );
   const [creating, setCreating] = useState(false);
+  const [operation, setOperation] = useState<'approve' | 'reject' | 'issue' | 'return' | null>(null);
+  const canManage = role === 'admin' || role === 'lab_assistant';
+  const refresh = () => {
+    setOperation(null);
+    setSelected(null);
+    queries.forEach(q => void q.refetch());
+  };
 
   const requests = useQuery({
     queryKey: ['dashboard-requests', id, staff],
@@ -194,6 +205,11 @@ export function Workspace({ student }: { student: boolean }) {
       terms.join(' ').toLowerCase().includes(search.trim().toLowerCase())
     );
   });
+  if (staff) {
+    const priority = (r: BorrowRequestWithDetails) =>
+      isBorrowRequestOverdue(r) ? 0 : r.status === 'pending' ? 1 : 2;
+    visible.sort((a, b) => priority(a) - priority(b));
+  }
   const deadlines = rows
     .filter((r) => onLoan(r) && (r.expected_return_date || r.required_date))
     .sort((a, b) =>
@@ -454,13 +470,25 @@ export function Workspace({ student }: { student: boolean }) {
           )}
         </div>
       </div>
-      {selected && (
+      {selected && !operation && (
         <RequestDetailDialog
           open
           request={selected}
+          actions={canManage && <div className="flex flex-wrap gap-2">
+            {selected.status === 'pending' && <>
+              <Button onClick={() => setOperation('approve')}>Approve request</Button>
+              <Button variant="outline" onClick={() => setOperation('reject')}>Reject request</Button>
+            </>}
+            {selected.status === 'approved' && <Button onClick={() => setOperation('issue')}>Issue components</Button>}
+            {onLoan(selected) && <Button onClick={() => setOperation('return')}>Record return</Button>}
+          </div>}
           onOpenChange={(open) => !open && setSelected(null)}
         />
       )}
+      {(operation === 'approve' || operation === 'reject') && selected &&
+        <ApproveRejectDialog open request={selected} mode={operation} onOpenChange={open => !open && setOperation(null)} onSuccess={refresh} />}
+      {operation === 'issue' && selected && <IssueDialog open request={selected} onOpenChange={open => !open && setOperation(null)} onSuccess={refresh} />}
+      {operation === 'return' && selected && <ReturnDialog open request={selected} onOpenChange={open => !open && setOperation(null)} onSuccess={refresh} />}
       {creating && !staff && (
         <NewBorrowRequestDialog
           open
