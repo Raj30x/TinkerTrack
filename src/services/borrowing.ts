@@ -5,6 +5,7 @@
  * Workflow mutations (approve, issue, return, reject) call SECURITY DEFINER
  * stored procedures — the client never writes quantities or statuses directly.
  */
+import { queryClient } from '@/lib/queryClient';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import type {
   BorrowRequestWithDetails,
@@ -236,6 +237,7 @@ export const borrowingService = {
     if (result && result['success'] === false) {
       throw new Error(String(result['error'] ?? 'Approval failed.'));
     }
+    void queryClient.invalidateQueries({ queryKey: ['borrowing-reminders'] });
   },
 
   /**
@@ -261,6 +263,7 @@ export const borrowingService = {
     if (result && result['success'] === false) {
       throw new Error(String(result['error'] ?? 'Rejection failed.'));
     }
+    void queryClient.invalidateQueries({ queryKey: ['borrowing-reminders'] });
   },
 
   /**
@@ -286,6 +289,7 @@ export const borrowingService = {
     if (result && result['success'] === false) {
       throw new Error(String(result['error'] ?? 'Issuance failed.'));
     }
+    void queryClient.invalidateQueries({ queryKey: ['borrowing-reminders'] });
   },
 
   /**
@@ -311,6 +315,7 @@ export const borrowingService = {
     if (result && result['success'] === false) {
       throw new Error(String(result['error'] ?? 'Return failed.'));
     }
+    void queryClient.invalidateQueries({ queryKey: ['borrowing-reminders'] });
   },
 
   /**
@@ -342,6 +347,7 @@ export const borrowingService = {
     if (result && result['success'] === false) {
       throw new Error(String(result['error'] ?? 'Partial return failed.'));
     }
+    void queryClient.invalidateQueries({ queryKey: ['borrowing-reminders'] });
   },
 };
 
