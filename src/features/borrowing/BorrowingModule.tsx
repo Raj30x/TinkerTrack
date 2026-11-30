@@ -181,7 +181,7 @@ export const BorrowingModule: React.FC = () => {
             Refresh
           </Button>
           {!isStaff && (
-            <Button size="sm" onClick={() => setNewRequestOpen(true)} className="h-9 gap-1.5 rounded-full text-xs font-semibold">
+            <Button size="sm" onClick={() => setNewRequestOpen(true)} className="order-first h-9 gap-1.5 rounded-full px-4 text-xs font-semibold">
               <Plus className="h-3.5 w-3.5" />
               New Request
             </Button>
@@ -244,7 +244,7 @@ export const BorrowingModule: React.FC = () => {
                 setCurrentPage(1);
               }}
             >
-              <SelectTrigger className="w-[180px] h-8 text-xs">
+              <SelectTrigger aria-label="Filter requests by status" className="w-[180px] h-8 text-xs">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
@@ -392,6 +392,7 @@ const RequestListContent: React.FC<RequestListContentProps> = ({
   isLoading,
   queryError,
   isStaffView,
+  statusFilter,
   currentPage,
   totalPages,
   totalCount,
@@ -442,7 +443,7 @@ const RequestListContent: React.FC<RequestListContentProps> = ({
               No requests found
             </h3>
             <p className="mt-1.5 max-w-md text-xs text-muted-foreground leading-relaxed">
-              {isStaffView
+              {isStaffView || statusFilter !== 'all'
                 ? 'No borrow requests match the current filter. Try selecting a different status.'
                 : 'You have no borrow requests yet. Use the New Request button to submit your first hardware loan request.'}
             </p>

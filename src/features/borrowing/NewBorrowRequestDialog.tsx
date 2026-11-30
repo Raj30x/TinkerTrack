@@ -98,11 +98,13 @@ function StepBar({ current }: { current: number }) {
 // ─── Quantity stepper ─────────────────────────────────────────────────────────
 function QuantityStepper({
   value,
+  name,
   min = 1,
   max = 100,
   onChange,
 }: {
   value: number;
+  name: string;
   min?: number;
   max?: number;
   onChange: (v: number) => void;
@@ -112,6 +114,7 @@ function QuantityStepper({
       <button
         type="button"
         onClick={() => onChange(Math.max(min, value - 1))}
+        aria-label={`Decrease quantity for ${name}`}
         disabled={value <= min}
         className="px-2.5 py-1.5 hover:bg-muted disabled:opacity-40 transition-colors text-foreground"
       >
@@ -123,6 +126,7 @@ function QuantityStepper({
       <button
         type="button"
         onClick={() => onChange(Math.min(max, value + 1))}
+        aria-label={`Increase quantity for ${name}`}
         disabled={value >= max}
         className="px-2.5 py-1.5 hover:bg-muted disabled:opacity-40 transition-colors text-foreground"
       >
@@ -151,6 +155,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
   // Component catalog state
   const [components, setComponents] = useState<ComponentWithRelations[]>([]);
   const [loadingComponents, setLoadingComponents] = useState(false);
+  const [selectedComponents, setSelectedComponents] = useState<Record<string, ComponentWithRelations>>({});
   const [componentSearch, setComponentSearch] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -208,6 +213,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
   // Reset fully on open
   useEffect(() => {
     if (open) {
+      setSelectedComponents(initialComponent ? { [initialComponent.id]: initialComponent } : {});
       setStep(0);
       setServerError(null);
       setComponentSearch('');
@@ -241,6 +247,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
 
   // ── Add component from dropdown ──
   const handleAddComponent = (comp: ComponentWithRelations) => {
+    setSelectedComponents(previous => ({ ...previous, [comp.id]: comp }));
     const existing = fields.findIndex((f) => f.component_id === comp.id);
     if (existing !== -1) {
       // bump quantity instead of duplicating
@@ -282,7 +289,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
   };
   const goBack = () => setStep((s) => Math.max(0, s - 1));
 
-  const getComponent = (id: string) => components.find((c) => c.id === id) ?? (initialComponent?.id === id ? initialComponent : undefined);
+  const getComponent = (id: string) => components.find((c) => c.id === id) ?? selectedComponents[id];
 
   // Filter dropdown list — exclude already-added
   const filteredComponents = components.filter(
@@ -552,6 +559,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
 
                             {/* Stepper */}
                             <QuantityStepper
+                              name={comp?.name ?? "component"}
                               value={qty}
                               min={1}
                               max={max}
@@ -563,6 +571,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                               type="button"
                               onClick={() => remove(index)}
                               className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+                              aria-label={`Remove ${comp?.name ?? "component"}`}
                               title="Remove"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
