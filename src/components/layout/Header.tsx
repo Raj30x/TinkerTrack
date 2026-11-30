@@ -1,5 +1,6 @@
 import { Menu, LogOut } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ReminderBell } from '@/features/borrowing/ReminderBell';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -28,6 +29,9 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
       <span className="mr-auto text-sm font-semibold">
         {names[pathname] ?? 'Workspace'}
       </span>
+      {isAuthenticated && user?.id && (role === 'student' || role === 'lab_assistant') && (
+        <ReminderBell role={role} userId={user.id} />
+      )}
       <ThemeToggle variant="header" />
       {isAuthenticated ? (
         <>
