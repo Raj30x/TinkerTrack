@@ -47,7 +47,7 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
             className="rounded-lg p-2 hover:bg-muted"
             onClick={async () => {
               await signOut();
-              navigate('/login');
+              navigate('/login', { replace: true });
             }}
           >
             <LogOut size={17} />

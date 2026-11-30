@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Lock, Mail, Eye, EyeOff, Loader2, ArrowRight } from 'lucide-react';
 import { AuthBrandHeader } from '@/components/layout/AuthBrandHeader';
 import { useAuth } from '@/hooks/useAuth';
@@ -15,12 +15,9 @@ import { Label } from '@/components/ui/label';
 export const LoginPage: React.FC = () => {
   const { signIn, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
 
   const {
     register,
@@ -32,15 +29,15 @@ export const LoginPage: React.FC = () => {
   });
 
   React.useEffect(() => {
-    if (isAuthenticated) navigate(from, { replace: true });
-  }, [isAuthenticated, navigate, from]);
+    if (isAuthenticated) navigate('/', { replace: true });
+  }, [isAuthenticated, navigate]);
 
   const onSubmit = async (values: LoginFormValues) => {
     setAuthError(null);
     setIsSubmitting(true);
     try {
       await signIn(values);
-      navigate(from, { replace: true });
+      navigate('/', { replace: true });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Invalid email or password.';
       setAuthError(message);

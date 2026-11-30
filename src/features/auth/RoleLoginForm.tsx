@@ -2,7 +2,7 @@ import { AuthShell } from '@/components/layout/AuthShell';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Lock,
   Mail,
@@ -44,7 +44,6 @@ interface RoleConfig {
     href: string;
   };
   adminNotice?: string;
-  landingPath: string;
 }
 
 const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
@@ -61,7 +60,6 @@ const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
       linkText: 'Register student account',
       href: '/register/student',
     },
-    landingPath: '/inventory',
   },
   faculty: {
     title: 'Faculty Portal',
@@ -76,7 +74,6 @@ const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
       linkText: 'Submit access request',
       href: '/request-access/faculty',
     },
-    landingPath: '/inventory',
   },
   lab_assistant: {
     title: 'Lab Assistant Portal',
@@ -91,7 +88,6 @@ const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
       linkText: 'Submit access request',
       href: '/request-access/lab-assistant',
     },
-    landingPath: '/inventory',
   },
   admin: {
     title: 'Administrator Portal',
@@ -102,7 +98,6 @@ const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
     iconBg: 'bg-destructive/10',
     iconColor: 'text-destructive',
     adminNotice: 'Administrator accounts are created by existing administrators. Self-registration is not available.',
-    landingPath: '/inventory',
   },
 };
 
@@ -122,7 +117,6 @@ function getPortalUrlForRole(role: UserRole): string {
 export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
   const { signIn, isAuthenticated, role: currentRole } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -130,8 +124,6 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
 
   const config = ROLE_CONFIGS[targetRole];
   const IconComponent = config.icon;
-
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || config.landingPath;
 
   const {
     register,
@@ -148,9 +140,9 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
   // Redirect if already authenticated and role matches
   React.useEffect(() => {
     if (isAuthenticated && currentRole === targetRole) {
-      navigate(from, { replace: true });
+      navigate('/', { replace: true });
     }
-  }, [isAuthenticated, currentRole, targetRole, navigate, from]);
+  }, [isAuthenticated, currentRole, targetRole, navigate]);
 
   const onSubmit = async (values: LoginFormValues) => {
     setAuthError(null);
@@ -158,7 +150,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
     setIsSubmitting(true);
     try {
       await signIn(values, targetRole);
-      navigate(from, { replace: true });
+      navigate('/', { replace: true });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Invalid email or password.';
       setAuthError(message);

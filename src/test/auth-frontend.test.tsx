@@ -63,6 +63,21 @@ describe('Frontend Authentication Components', () => {
   });
 
   describe('LoginPage', () => {
+    it('opens the dashboard even when login carries the previous admin destination', () => {
+      render(
+        <AuthContext.Provider value={createMockAuthContext({ isAuthenticated: true, role: 'student' })}>
+          <MemoryRouter initialEntries={[{ pathname: '/login', state: { from: { pathname: '/users' } } }]}>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/" element={<div>Student dashboard</div>} />
+              <Route path="/users" element={<div>Admin users</div>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+      expect(screen.getByText('Student dashboard')).toBeVisible();
+    });
+
     it('renders email, password inputs, submit button, and unmask toggle', () => {
       const authCtx = createMockAuthContext();
 
@@ -319,7 +334,7 @@ describe('Frontend Authentication Components', () => {
       expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
     });
 
-    it('displays access denied card if role does not meet allowedRoles requirement', () => {
+    it('returns a student visiting a saved admin URL to the dashboard', () => {
       const authCtx = createMockAuthContext({
         isAuthenticated: true,
         role: 'student',
@@ -327,16 +342,16 @@ describe('Frontend Authentication Components', () => {
 
       render(
         <AuthContext.Provider value={authCtx}>
-          <MemoryRouter>
-            <ProtectedRoute allowedRoles={['admin']}>
-              <div>Admin Only Management</div>
-            </ProtectedRoute>
+          <MemoryRouter initialEntries={['/users']}>
+            <Routes>
+              <Route path="/users" element={<ProtectedRoute allowedRoles={['admin']}><div>Admin Only Management</div></ProtectedRoute>} />
+              <Route path="/" element={<div>Student dashboard</div>} />
+            </Routes>
           </MemoryRouter>
         </AuthContext.Provider>
       );
 
-      expect(screen.getByText('Restricted Laboratory Access')).toBeInTheDocument();
-      expect(screen.getByText(/Your assigned role:/i)).toBeInTheDocument();
+      expect(screen.getByText('Student dashboard')).toBeInTheDocument();
       expect(screen.queryByText('Admin Only Management')).not.toBeInTheDocument();
     });
 
