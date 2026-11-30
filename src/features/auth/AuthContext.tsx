@@ -4,13 +4,16 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { authService } from '@/services/auth';
 import type { Profile, UserProfile, UserRole } from '@/types';
 import type { LoginFormValues, RegisterFormValues } from '@/schemas/auth';
+import { queryClient } from '@/lib/queryClient';
 import { toast } from 'sonner';
 import { AuthContext, type AuthContextType } from './context';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loadedProfile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  const profile = session?.user.id === loadedProfile?.id ? loadedProfile : null;
 
   // Sync profile data to UserProfile format
   const user: UserProfile | null = useMemo(() => {
@@ -91,10 +94,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (isSupabaseConfigured) {
       const { data: { subscription } } = supabase.auth.onAuthStateChange(
-        async (event, newSession) => {
+        (event, newSession) => {
           if (!mounted) return;
 
           if (event === 'SIGNED_OUT') {
+            queryClient.clear();
             setSession(null);
             setProfile(null);
             setIsLoading(false);
@@ -103,11 +107,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           if (newSession?.user) {
             setSession(newSession);
-            await loadUserProfile(
-              newSession.user.id,
-              newSession.user.user_metadata,
-              newSession.user.email
-            );
+            // Profile queries need the auth lock released by this callback.
+            setTimeout(() => {
+              if (!mounted) return;
+              void loadUserProfile(newSession.user.id, newSession.user.user_metadata, newSession.user.email)
+                .finally(() => { if (mounted) setIsLoading(false); });
+            }, 0);
+            return;
           } else {
             setSession(null);
             setProfile(null);
