@@ -33,6 +33,7 @@ export const componentSchema = z.object({
   manufacturer: z.string().max(100).optional().nullable(),
   manufacturer_part_number: z.string().max(100).optional().nullable(),
   package_type: z.string().max(100).optional().nullable(),
+  is_consumable: z.boolean().optional(),
   unit_of_measurement: z.string().max(20).default('pcs'),
   description: z.string().max(1000, 'Description cannot exceed 1000 characters').optional().nullable(),
   datasheet_url: z

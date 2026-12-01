@@ -75,7 +75,7 @@ export interface BorrowingReportRow {
   requester_email: string;
   status: string;
   purpose: string;
-  expected_return_date: string;
+  expected_return_date: string | null;
   actual_return_date: string | null;
   created_at: string;
   component_summary: string;
@@ -410,7 +410,7 @@ export const reportsService = {
         expected_return_date, actual_return_date, created_at,
         requester:profiles!borrow_requests_user_id_fkey(full_name, email),
         items:borrow_request_items(
-          quantity_requested, quantity_issued, quantity_returned,
+          quantity_requested, quantity_issued, quantity_consumed, quantity_returned,
           component:components(name, sku)
         )
       `
@@ -432,6 +432,7 @@ export const reportsService = {
     if (error) throw error;
 
     type RawItem = {
+      quantity_consumed: number;
       quantity_requested: number;
       quantity_issued: number;
       quantity_returned: number;
@@ -443,7 +444,7 @@ export const reportsService = {
       request_number: string;
       status: string;
       purpose: string;
-      expected_return_date: string;
+      expected_return_date: string | null;
       actual_return_date: string | null;
       created_at: string;
       requester: { full_name: string; email: string } | null;
@@ -456,6 +457,7 @@ export const reportsService = {
           (i) =>
             `${i.component?.name ?? 'Unknown'} (${i.quantity_requested} req` +
             (i.quantity_issued ? `, ${i.quantity_issued} issued` : '') +
+            (i.quantity_consumed ? `, ${i.quantity_consumed} consumed` : '') +
             (i.quantity_returned ? `, ${i.quantity_returned} returned` : '') +
             ')'
         )

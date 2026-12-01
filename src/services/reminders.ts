@@ -19,7 +19,8 @@ export function borrowingReminder(request: ReminderRequest, role: ReminderRole, 
     ? item.quantity_approved - item.quantity_issued
     : item.quantity_issued - item.quantity_returned), 0);
   if (!quantity) return null;
-  const date = request.required_date || request.expected_return_date;
+  const deadline = request.required_date || request.expected_return_date;
+  const date = deadline ? labCalendar.format(new Date(deadline)) : '';
   if (!pickup && (!date || date > tomorrow || (role === 'lab_assistant' && date >= today))) return null;
 
   const title = pickup ? 'Ready for pickup' : date < today ? 'Overdue' : date === today ? 'Due today' : 'Due tomorrow';

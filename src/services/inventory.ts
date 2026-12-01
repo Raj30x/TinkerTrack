@@ -221,6 +221,7 @@ export const inventoryService = {
       manufacturer: values.manufacturer?.trim() || null,
       manufacturer_part_number: values.manufacturer_part_number?.trim() || null,
       package_type: values.package_type?.trim() || null,
+      is_consumable: values.is_consumable ?? false,
       unit_of_measurement: values.unit_of_measurement || 'pcs',
       min_threshold: values.min_threshold,
       quantity_on_hand: 0,
@@ -295,6 +296,7 @@ export const inventoryService = {
       updatePayload.manufacturer_part_number = values.manufacturer_part_number?.trim() || null;
     }
     if (values.package_type !== undefined) updatePayload.package_type = values.package_type?.trim() || null;
+    if (values.is_consumable !== undefined) updatePayload.is_consumable = values.is_consumable;
     if (values.unit_of_measurement !== undefined) updatePayload.unit_of_measurement = values.unit_of_measurement;
     if (values.min_threshold !== undefined) updatePayload.min_threshold = values.min_threshold;
     if (values.datasheet_url !== undefined) updatePayload.datasheet_url = values.datasheet_url?.trim() || null;

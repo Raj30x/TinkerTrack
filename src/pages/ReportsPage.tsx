@@ -688,6 +688,7 @@ export const ReportsPage: React.FC = () => {
                   <option value="pending">Pending</option>
                   <option value="approved">Approved</option>
                   <option value="issued">Issued</option>
+                  <option value="fulfilled">Fulfilled</option>
                   <option value="partially_returned">Partially Returned</option>
                   <option value="returned">Returned</option>
                   <option value="rejected">Rejected</option>
@@ -740,7 +741,7 @@ export const ReportsPage: React.FC = () => {
                           <TableCell className="py-2.5 text-xs text-muted-foreground max-w-[200px] truncate" title={r.component_summary}>
                             {r.component_summary}
                           </TableCell>
-                          <TableCell className="py-2.5 text-xs font-mono">{fmtDate(r.expected_return_date)}</TableCell>
+                          <TableCell className="py-2.5 text-xs font-mono">{r.expected_return_date ? fmtDate(r.expected_return_date) : '—'}</TableCell>
                           <TableCell className="py-2.5 text-xs font-mono text-muted-foreground">
                             {r.actual_return_date ? fmtDate(r.actual_return_date) : '—'}
                           </TableCell>

@@ -67,6 +67,7 @@ export type BorrowRequestStatusFilter =
   | 'all'
   | 'pending'
   | 'approved'
+  | 'fulfilled'
   | 'issued'
   | 'partially_returned'
   | 'returned'
@@ -95,7 +96,7 @@ export interface CreateBorrowRequestInput {
   purpose: string;
   project_name?: string | null;
   course_code?: string | null;
-  expected_return_date: string;  // ISO date string
+  expected_return_date: string | null;  // ISO date string
   notes?: string | null;
   items: Array<{
     component_id: string;
@@ -138,9 +139,10 @@ export interface PartialReturnInput {
  */
 export const BORROW_STATUS_TRANSITIONS: Record<BorrowStatus, BorrowStatus[]> = {
   pending:            ['approved', 'rejected', 'cancelled'],
-  approved:           ['issued', 'rejected', 'cancelled'],
+  approved:           ['fulfilled', 'issued', 'rejected', 'cancelled'],
   issued:             ['returned', 'partially_returned'],
   partially_returned: ['returned'],
+  fulfilled:          [],
   returned:           [],
   rejected:           [],
   cancelled:          [],
@@ -191,6 +193,7 @@ export function outstandingUnitCount(request: BorrowRequestWithDetails): number 
 export const BORROW_STATUS_LABELS: Record<BorrowStatus, string> = {
   pending:            'Pending Review',
   approved:           'Approved',
+  fulfilled:          'Fulfilled',
   issued:             'Issued / On Loan',
   partially_returned: 'Partially Returned',
   returned:           'Returned',

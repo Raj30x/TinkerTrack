@@ -68,7 +68,7 @@ export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
       description: '',
       datasheet_url: '',
       image_url: '',
-      is_active: true,
+      is_consumable: false, is_active: true,
       initial_quantity: 0,
     },
   });
@@ -102,6 +102,7 @@ export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
           manufacturer: component.manufacturer || '',
           manufacturer_part_number: component.manufacturer_part_number || '',
           package_type: component.package_type || '',
+          is_consumable: component.is_consumable ?? false,
           unit_of_measurement: component.unit_of_measurement || 'pcs',
           description: component.description || '',
           datasheet_url: component.datasheet_url || '',
@@ -124,7 +125,7 @@ export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
           description: '',
           datasheet_url: '',
           image_url: '',
-          is_active: true,
+          is_consumable: false, is_active: true,
           initial_quantity: 0,
         });
       }
@@ -408,6 +409,11 @@ export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
               <p className="text-xs text-destructive">{errors.description.message}</p>
             )}
           </div>
+
+          <label className="flex items-center gap-2 text-xs font-medium">
+            <input type="checkbox" {...register('is_consumable')} />
+            Consumable (no return required)
+          </label>
 
           {/* Active Status Checkbox */}
           <div className="flex items-center gap-2 pt-1">

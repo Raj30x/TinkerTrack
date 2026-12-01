@@ -22,6 +22,7 @@ const STATUS_CONFIG: Record<
     className:
       'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
   },
+  fulfilled: { label: 'Fulfilled', className: 'bg-muted text-foreground' },
   issued: {
     label: 'Issued',
     className:

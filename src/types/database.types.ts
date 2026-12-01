@@ -11,6 +11,7 @@ export type UserRole = 'admin' | 'lab_assistant' | 'faculty' | 'student';
 export type BorrowStatus =
   | 'pending'
   | 'approved'
+  | 'fulfilled'
   | 'issued'
   | 'returned'
   | 'partially_returned'
@@ -170,6 +171,7 @@ export interface Database {
           manufacturer_part_number: string | null;
           package_type: string | null;
           description: string | null;
+          is_consumable?: boolean;
           unit_of_measurement: string;
           quantity_on_hand: number;
           quantity_reserved: number;
@@ -195,6 +197,7 @@ export interface Database {
           manufacturer_part_number?: string | null;
           package_type?: string | null;
           description?: string | null;
+          is_consumable?: boolean;
           unit_of_measurement?: string;
           quantity_on_hand?: number;
           quantity_reserved?: number;
@@ -220,6 +223,7 @@ export interface Database {
           manufacturer_part_number?: string | null;
           package_type?: string | null;
           description?: string | null;
+          is_consumable?: boolean;
           unit_of_measurement?: string;
           quantity_on_hand?: number;
           quantity_reserved?: number;
@@ -246,8 +250,8 @@ export interface Database {
           purpose: string;
           project_name: string | null;
           course_code: string | null;
-          required_date: string;
-          expected_return_date: string;
+          required_date: string | null;
+          expected_return_date: string | null;
           actual_return_date: string | null;
           status: BorrowStatus;
           reviewed_by: string | null;
@@ -267,8 +271,8 @@ export interface Database {
           purpose: string;
           project_name?: string | null;
           course_code?: string | null;
-          required_date?: string;
-          expected_return_date?: string;
+          required_date?: string | null;
+          expected_return_date?: string | null;
           actual_return_date?: string | null;
           status?: BorrowStatus;
           reviewed_by?: string | null;
@@ -288,8 +292,8 @@ export interface Database {
           purpose?: string;
           project_name?: string | null;
           course_code?: string | null;
-          required_date?: string;
-          expected_return_date?: string;
+          required_date?: string | null;
+          expected_return_date?: string | null;
           actual_return_date?: string | null;
           status?: BorrowStatus;
           reviewed_by?: string | null;
@@ -309,6 +313,7 @@ export interface Database {
           component_id: string;
           quantity_requested: number;
           quantity_approved: number;
+          quantity_consumed?: number;
           quantity_issued: number;
           quantity_returned: number;
           status: BorrowStatus;
@@ -322,6 +327,7 @@ export interface Database {
           component_id: string;
           quantity_requested: number;
           quantity_approved?: number;
+          quantity_consumed?: number;
           quantity_issued?: number;
           quantity_returned?: number;
           status?: BorrowStatus;
@@ -335,6 +341,7 @@ export interface Database {
           component_id?: string;
           quantity_requested?: number;
           quantity_approved?: number;
+          quantity_consumed?: number;
           quantity_issued?: number;
           quantity_returned?: number;
           status?: BorrowStatus;
