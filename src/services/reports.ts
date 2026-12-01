@@ -99,6 +99,22 @@ export interface ReportDateRange {
 
 // ─── Service ─────────────────────────────────────────────────────────────────
 
+/** Read until the server returns an empty page, including when it caps page size. */
+export async function readReportRows<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  limit = Infinity,
+) {
+  const rows: T[] = [];
+  while (rows.length < limit) {
+    const from = rows.length;
+    const { data, error } = await page(from, Math.min(from + 499, limit - 1));
+    if (error) throw error;
+    if (!data?.length) break;
+    rows.push(...data);
+  }
+  return rows;
+}
+
 export const reportsService = {
   /**
    * Fetch all live dashboard metrics via a single SECURITY DEFINER RPC.
@@ -132,7 +148,7 @@ export const reportsService = {
   async fetchInventoryByCategory(): Promise<InventoryByCategoryRow[]> {
     if (!isSupabaseConfigured) return [];
 
-    const { data, error } = await supabase
+    const query = supabase
       .from('components')
       .select(
         `
@@ -146,9 +162,8 @@ export const reportsService = {
       `
       )
       .eq('is_active', true)
-      .order('category_id', { ascending: true });
-
-    if (error) throw error;
+      .order('category_id', { ascending: true }).order('id');
+    const data = await readReportRows((from, to) => query.range(from, to));
 
     // Group in-memory — avoids a raw SQL GROUP BY that bypasses RLS
     type RawRow = {
@@ -194,10 +209,10 @@ export const reportsService = {
    * Components that are at or below their min_threshold (low stock).
    * Returns at most 200 rows to prevent unbounded queries.
    */
-  async fetchLowStockComponents(): Promise<LowStockReportRow[]> {
+  async fetchLowStockComponents(allRows = false): Promise<LowStockReportRow[]> {
     if (!isSupabaseConfigured) return [];
 
-    const { data, error } = await supabase
+    const query = supabase
       .from('components')
       .select(
         `
@@ -212,9 +227,8 @@ export const reportsService = {
       .eq('is_active', true)
       .gt('min_threshold', 0)
       .order('available_quantity', { ascending: true })
-      .limit(200);
-
-    if (error) throw error;
+      .order('id');
+    const data = await readReportRows((from, to) => query.range(from, to), allRows ? Infinity : 200);
 
     type RawRow = {
       id: string;
@@ -250,6 +264,7 @@ export const reportsService = {
       dateRange?: ReportDateRange;
       transactionType?: TransactionType | 'all';
       limit?: number;
+      allRows?: boolean;
     } = {}
   ): Promise<TransactionReportRow[]> {
     if (!isSupabaseConfigured) return [];
@@ -273,7 +288,7 @@ export const reportsService = {
       `
       )
       .order('created_at', { ascending: false })
-      .limit(limit);
+      .order('id');
 
     if (options.transactionType && options.transactionType !== 'all') {
       query = query.eq('transaction_type', options.transactionType);
@@ -282,11 +297,10 @@ export const reportsService = {
     if (options.dateRange) {
       query = query
         .gte('created_at', options.dateRange.from + 'T00:00:00.000Z')
-        .lte('created_at', options.dateRange.to + 'T23:59:59.999Z');
+        .lt('created_at', new Date(Date.parse(options.dateRange.to) + 86400000).toISOString());
     }
 
-    const { data, error } = await query;
-    if (error) throw error;
+    const data = await readReportRows((from, to) => query.range(from, to), options.allRows ? Infinity : limit);
 
     type RawTx = {
       id: string;
@@ -327,6 +341,7 @@ export const reportsService = {
       action?: string;
       tableName?: string;
       limit?: number;
+      allRows?: boolean;
     } = {}
   ): Promise<AuditLogRow[]> {
     if (!isSupabaseConfigured) return [];
@@ -343,7 +358,7 @@ export const reportsService = {
       `
       )
       .order('created_at', { ascending: false })
-      .limit(limit);
+      .order('id');
 
     if (options.tableName && options.tableName !== 'all') {
       query = query.eq('table_name', options.tableName);
@@ -356,11 +371,10 @@ export const reportsService = {
     if (options.dateRange) {
       query = query
         .gte('created_at', options.dateRange.from + 'T00:00:00.000Z')
-        .lte('created_at', options.dateRange.to + 'T23:59:59.999Z');
+        .lt('created_at', new Date(Date.parse(options.dateRange.to) + 86400000).toISOString());
     }
 
-    const { data, error } = await query;
-    if (error) throw error;
+    const data = await readReportRows((from, to) => query.range(from, to), options.allRows ? Infinity : limit);
 
     type RawLog = {
       id: string;
@@ -396,6 +410,7 @@ export const reportsService = {
       status?: string;
       dateRange?: ReportDateRange;
       limit?: number;
+      allRows?: boolean;
     } = {}
   ): Promise<BorrowingReportRow[]> {
     if (!isSupabaseConfigured) return [];
@@ -416,7 +431,7 @@ export const reportsService = {
       `
       )
       .order('created_at', { ascending: false })
-      .limit(limit);
+      .order('id');
 
     if (options.status && options.status !== 'all') {
       query = query.eq('status', options.status);
@@ -425,11 +440,10 @@ export const reportsService = {
     if (options.dateRange) {
       query = query
         .gte('created_at', options.dateRange.from + 'T00:00:00.000Z')
-        .lte('created_at', options.dateRange.to + 'T23:59:59.999Z');
+        .lt('created_at', new Date(Date.parse(options.dateRange.to) + 86400000).toISOString());
     }
 
-    const { data, error } = await query;
-    if (error) throw error;
+    const data = await readReportRows((from, to) => query.range(from, to), options.allRows ? Infinity : limit);
 
     type RawItem = {
       quantity_consumed: number;
