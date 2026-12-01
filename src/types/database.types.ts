@@ -8,6 +8,8 @@ export type Json =
 
 export type UserRole = 'admin' | 'lab_assistant' | 'faculty' | 'student';
 
+export type ReorderStatus = 'to_order' | 'ordered' | 'received';
+
 export type BorrowStatus =
   | 'pending'
   | 'approved'
@@ -171,6 +173,8 @@ export interface Database {
           manufacturer_part_number: string | null;
           package_type: string | null;
           description: string | null;
+          reorder_status?: ReorderStatus | null;
+          reorder_revision?: number;
           is_consumable?: boolean;
           unit_of_measurement: string;
           quantity_on_hand: number;
@@ -197,6 +201,8 @@ export interface Database {
           manufacturer_part_number?: string | null;
           package_type?: string | null;
           description?: string | null;
+          reorder_status?: ReorderStatus | null;
+          reorder_revision?: number;
           is_consumable?: boolean;
           unit_of_measurement?: string;
           quantity_on_hand?: number;
@@ -223,6 +229,8 @@ export interface Database {
           manufacturer_part_number?: string | null;
           package_type?: string | null;
           description?: string | null;
+          reorder_status?: ReorderStatus | null;
+          reorder_revision?: number;
           is_consumable?: boolean;
           unit_of_measurement?: string;
           quantity_on_hand?: number;

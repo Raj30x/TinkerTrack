@@ -1,3 +1,4 @@
+import { ReorderList } from './ReorderList';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Search,
@@ -72,6 +73,8 @@ export const ComponentCatalog: React.FC = () => {
   const [search, setSearch] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedAvailability, setSelectedAvailability] = useState<string>('all');
+  const [showReorders, setShowReorders] = useState(false);
+  const [reorderRefresh, setReorderRefresh] = useState(0);
   const [lowStockOnly, setLowStockOnly] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
@@ -206,6 +209,7 @@ export const ComponentCatalog: React.FC = () => {
   };
 
   const handleMutationSuccess = () => {
+    setReorderRefresh(value => value + 1);
     loadComponents();
     loadMetadata();
   };
@@ -328,6 +332,12 @@ export const ComponentCatalog: React.FC = () => {
       )}
 
       {/* Staff low-stock alert (unchanged component) */}
+      {canManage && <section className="space-y-3">
+        <Button variant="outline" aria-expanded={showReorders} onClick={() => setShowReorders(open => !open)}>
+          {showReorders ? 'Hide reorder list' : 'Open reorder list'}
+        </Button>
+        {showReorders && <ReorderList refresh={reorderRefresh} onReceive={handleOpenReceipt} />}
+      </section>}
       {canManage && metrics && (
         <LowStockSummary
           lowStockCount={metrics.lowStockCount}

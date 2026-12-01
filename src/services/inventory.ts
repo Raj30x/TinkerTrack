@@ -18,6 +18,27 @@ import type { ComponentFormValues } from '@/schemas/inventory';
  * All queries respect PostgreSQL Row Level Security (RLS) policies.
  */
 export const inventoryService = {
+  async fetchReorderList(page: number, filter: string) {
+    const size = 20;
+    let query = supabase.from('component_reorder_list').select('*', { count: 'exact' });
+    if (filter !== 'all') query = query.eq('reorder_status', filter);
+    const { data, count, error } = await query.order('sku').range(page * size, (page + 1) * size - 1);
+    if (error) throw new Error(error.message);
+    return { rows: (data ?? []) as ComponentWithRelations[], pages: Math.ceil((count ?? 0) / size) };
+  },
+
+  async advanceReorder(component: ComponentWithRelations, status: 'to_order' | 'ordered' | 'received',
+    receipt?: { quantity: number; reference?: string; notes?: string }) {
+    const { error } = await supabase.rpc('advance_component_reorder', {
+      p_component_id: component.id,
+      p_revision: component.reorder_revision,
+      p_status: status,
+      p_quantity: receipt?.quantity ?? null,
+      p_reference: receipt?.reference || null,
+      p_notes: receipt?.notes || null,
+    });
+    if (error) throw new Error(error.message);
+  },
   /**
    * Fetch paginated components catalog matching search and filter criteria.
    */

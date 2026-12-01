@@ -64,12 +64,16 @@ export const StockReceiptDialog: React.FC<StockReceiptDialogProps> = ({
     if (!component) return;
     setIsSubmitting(true);
     try {
-      await inventoryService.recordStockReceipt({
-        componentId: component.id,
+      const receipt = {
         quantity: values.quantity,
         reference: values.reference || undefined,
         notes: values.notes || undefined,
-      });
+      };
+      if (component.reorder_status === 'ordered') {
+        await inventoryService.advanceReorder(component, 'received', receipt);
+      } else {
+        await inventoryService.recordStockReceipt({ componentId: component.id, ...receipt });
+      }
 
       toast.success('Stock Receipt Recorded', {
         description: `Successfully added ${values.quantity} ${component.unit_of_measurement || 'pcs'} to ${component.sku}.`,
@@ -96,7 +100,7 @@ export const StockReceiptDialog: React.FC<StockReceiptDialogProps> = ({
             <DialogTitle className="text-lg font-bold">Record Stock Receipt</DialogTitle>
           </div>
           <DialogDescription className="text-xs text-muted-foreground">
-            Log incoming inventory stock received from suppliers or central lab storage.
+            {component.reorder_status === 'ordered' ? 'Record the delivered quantity and mark this reorder as received.' : 'Log incoming inventory stock received from suppliers or central lab storage.'}
           </DialogDescription>
         </DialogHeader>
 
