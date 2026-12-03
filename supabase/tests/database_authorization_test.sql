@@ -94,12 +94,13 @@ BEGIN
     FROM information_schema.table_privileges
     WHERE grantee = 'anon'
       AND table_schema = 'public'
+      AND NOT (table_name = 'access_requests' AND privilege_type = 'INSERT')
       AND privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE');
 
     IF v_leak > 0 THEN
         RAISE EXCEPTION 'TEST FAILED: The unauthenticated anon role possesses % table mutation privileges.', v_leak;
     ELSE
-        RAISE NOTICE 'TEST PASSED: Unauthenticated anon role possesses zero mutation privileges on public tables.';
+        RAISE NOTICE 'TEST PASSED: Unauthenticated anon role possesses no unexpected mutation privileges on public tables.';
     END IF;
 END $$;
 

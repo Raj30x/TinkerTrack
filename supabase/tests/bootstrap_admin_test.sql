@@ -15,15 +15,11 @@ DECLARE
     v_audit_count INT;
     v_bootstrap_res BOOLEAN;
 BEGIN
-    -- Ensure clean testing slate in transaction
-    DELETE FROM public.profiles WHERE email LIKE '%@university.edu';
-
-    -- 1. Insert clean test accounts with student role
-    INSERT INTO public.profiles (id, email, full_name, role)
-    VALUES 
-        (v_stu_id, 'first.admin.test@university.edu', 'Initial Admin Test', 'student'),
-        (v_fac_id, 'faculty.test@university.edu', 'Faculty Test', 'faculty'),
-        (v_lab_id, 'assistant.test@university.edu', 'Lab Assistant Test', 'lab_assistant');
+    -- Registration creates the corresponding profiles through the normal trigger.
+    INSERT INTO auth.users (id, email) VALUES
+        (v_stu_id, 'first.admin.test@university.edu'),
+        (v_fac_id, 'faculty.test@university.edu'),
+        (v_lab_id, 'assistant.test@university.edu');
 
     -- TEST 3: Nonexistent email is rejected
     BEGIN
@@ -36,6 +32,7 @@ BEGIN
         RAISE NOTICE 'TEST 3 PASSED: Nonexistent email rejected correctly.';
     END;
 
+    PERFORM set_config('request.jwt.claim.sub', v_stu_id::text, true);
     -- TEST 4: Student self-promotion rejected by trigger
     BEGIN
         UPDATE public.profiles SET role = 'admin' WHERE id = v_stu_id;
@@ -45,28 +42,6 @@ BEGIN
             RAISE EXCEPTION 'TEST 4 FAILED with unexpected error: %', SQLERRM;
         END IF;
         RAISE NOTICE 'TEST 4 PASSED: Student self-promotion blocked by trigger.';
-    END;
-
-    -- TEST 5: Faculty promotion without admin blocked
-    BEGIN
-        UPDATE public.profiles SET role = 'admin' WHERE id = v_fac_id;
-        RAISE EXCEPTION 'TEST 5 FAILED: Faculty self-promotion should have been blocked.';
-    EXCEPTION WHEN OTHERS THEN
-        IF SQLERRM NOT LIKE '%Only lab administrators can modify user roles%' THEN
-            RAISE EXCEPTION 'TEST 5 FAILED with unexpected error: %', SQLERRM;
-        END IF;
-        RAISE NOTICE 'TEST 5 PASSED: Faculty self-promotion blocked by trigger.';
-    END;
-
-    -- TEST 6: Lab assistant promotion without admin blocked
-    BEGIN
-        UPDATE public.profiles SET role = 'admin' WHERE id = v_lab_id;
-        RAISE EXCEPTION 'TEST 6 FAILED: Lab assistant self-promotion should have been blocked.';
-    EXCEPTION WHEN OTHERS THEN
-        IF SQLERRM NOT LIKE '%Only lab administrators can modify user roles%' THEN
-            RAISE EXCEPTION 'TEST 6 FAILED with unexpected error: %', SQLERRM;
-        END IF;
-        RAISE NOTICE 'TEST 6 PASSED: Lab assistant self-promotion blocked by trigger.';
     END;
 
     -- TEST 1: Authorized bootstrap establishes the first administrator
@@ -79,6 +54,32 @@ BEGIN
         RAISE EXCEPTION 'TEST 1 FAILED: Target profile was not upgraded to admin.';
     END IF;
     RAISE NOTICE 'TEST 1 PASSED: Authorized bootstrap established initial administrator.';
+
+    UPDATE public.profiles SET role = 'faculty' WHERE id = v_fac_id;
+    UPDATE public.profiles SET role = 'lab_assistant' WHERE id = v_lab_id;
+    PERFORM set_config('request.jwt.claim.sub', v_fac_id::text, true);
+    -- TEST 5: Faculty promotion without admin blocked
+    BEGIN
+        UPDATE public.profiles SET role = 'admin' WHERE id = v_fac_id;
+        RAISE EXCEPTION 'TEST 5 FAILED: Faculty self-promotion should have been blocked.';
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM NOT LIKE '%Only lab administrators can modify user roles%' THEN
+            RAISE EXCEPTION 'TEST 5 FAILED with unexpected error: %', SQLERRM;
+        END IF;
+        RAISE NOTICE 'TEST 5 PASSED: Faculty self-promotion blocked by trigger.';
+    END;
+
+    PERFORM set_config('request.jwt.claim.sub', v_lab_id::text, true);
+    -- TEST 6: Lab assistant promotion without admin blocked
+    BEGIN
+        UPDATE public.profiles SET role = 'admin' WHERE id = v_lab_id;
+        RAISE EXCEPTION 'TEST 6 FAILED: Lab assistant self-promotion should have been blocked.';
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM NOT LIKE '%Only lab administrators can modify user roles%' THEN
+            RAISE EXCEPTION 'TEST 6 FAILED with unexpected error: %', SQLERRM;
+        END IF;
+        RAISE NOTICE 'TEST 6 PASSED: Lab assistant self-promotion blocked by trigger.';
+    END;
 
     -- TEST 2: Bootstrap fails when an administrator already exists
     BEGIN

@@ -291,6 +291,8 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
 
   const getComponent = (id: string) => components.find((c) => c.id === id) ?? selectedComponents[id];
 
+  const needsReturn = fields.some(item => !getComponent(item.component_id)?.is_consumable);
+
   // Filter dropdown list — exclude already-added
   const filteredComponents = components.filter(
     (c) =>
@@ -312,7 +314,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
           purpose: values.purpose,
           project_name: values.project_name ?? null,
           course_code: values.course_code ?? null,
-          expected_return_date: values.expected_return_date,
+          expected_return_date: needsReturn ? values.expected_return_date : null,
           notes: values.notes ?? null,
           items: values.items,
         },
@@ -529,7 +531,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5">
                                 <span className="text-sm font-semibold text-foreground truncate">
-                                  {comp?.name ?? field.component_id.slice(0, 8)}
+                                  {comp?.name ?? field.component_id.slice(0, 8)}{comp?.is_consumable && ' · Consumable'}
                                 </span>
                               </div>
                               <div className="flex items-center gap-2 mt-0.5">
@@ -641,7 +643,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                 </div>
 
                 {/* Return date */}
-                <div className="space-y-1.5">
+                {needsReturn && <div className="space-y-1.5">
                   <Label htmlFor="br-date" className="text-xs font-semibold">
                     Expected Return Date <span className="text-destructive">*</span>
                   </Label>
@@ -655,7 +657,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                   {errors.expected_return_date && (
                     <p className="text-xs text-destructive">{errors.expected_return_date.message}</p>
                   )}
-                </div>
+                </div>}
 
                 {/* Notes */}
                 <div className="space-y-1.5">
@@ -713,7 +715,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                     <ReviewRow label="Purpose" value={watch('purpose')} />
                     {watch('project_name') && <ReviewRow label="Project" value={watch('project_name')!} />}
                     {watch('course_code') && <ReviewRow label="Course" value={watch('course_code')!} mono />}
-                    <ReviewRow label="Return by" value={watch('expected_return_date')} />
+                    <ReviewRow label="Return by" value={needsReturn ? watch('expected_return_date') : 'No return required'} />
                     {watch('notes') && <ReviewRow label="Notes" value={watch('notes')!} />}
                   </div>
                 </div>

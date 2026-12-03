@@ -172,7 +172,7 @@ export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
                         </td>
                         <td className="p-2.5 text-right font-mono">
                           <span className={item.quantity_issued > 0 ? 'text-violet-600 dark:text-violet-400 font-semibold' : 'text-muted-foreground'}>
-                            {item.quantity_issued}
+                            {item.quantity_consumed ? item.quantity_consumed + ' consumed' : item.quantity_issued}
                           </span>
                         </td>
                         <td className="p-2.5 text-right font-mono">

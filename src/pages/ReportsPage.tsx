@@ -197,10 +197,22 @@ export const ReportsPage: React.FC = () => {
   useEffect(() => { loadBorrowing(); }, [loadBorrowing]);
   useEffect(() => { loadAudit(); }, [loadAudit]);
 
+  const [isExporting, setIsExporting] = useState(false);
+  const runExport = async (exportRows: () => Promise<void>) => {
+    setIsExporting(true);
+    try {
+      await exportRows();
+    } catch (err) {
+      toast.error('CSV export failed', { description: err instanceof Error ? err.message : 'Please retry the export.' });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   // ── CSV exports ───────────────────────────────────────────────────────────
 
-  const exportInventoryByCategory = () => {
-    const rows = categoryData.map((r) => ({
+  const exportInventoryByCategory = async () => {
+    const rows = (await reportsService.fetchInventoryByCategory()).map((r) => ({
       Category: r.category_name,
       'Component Count': r.component_count,
       'Total Physical Units': r.total_physical,
@@ -209,11 +221,11 @@ export const ReportsPage: React.FC = () => {
       'Low Stock Count': r.low_stock_count,
     }));
     downloadCsv(toCsv(rows as unknown as Record<string, unknown>[]), `inventory-by-category-${today()}.csv`);
-    toast.success('CSV exported', { description: 'inventory-by-category.csv downloaded.' });
+    toast.success('CSV exported', { description: `${rows.length} rows exported.` });
   };
 
-  const exportLowStock = () => {
-    const visible = filteredLowStock;
+  const exportLowStock = async () => {
+    const visible = (await reportsService.fetchLowStockComponents(true)).filter(matchesLowStock);
     const rows = visible.map((r) => ({
       SKU: r.sku,
       Name: r.name,
@@ -224,11 +236,11 @@ export const ReportsPage: React.FC = () => {
       Reserved: r.reserved,
     }));
     downloadCsv(toCsv(rows as unknown as Record<string, unknown>[]), `low-stock-${today()}.csv`);
-    toast.success('CSV exported', { description: 'low-stock.csv downloaded.' });
+    toast.success('CSV exported', { description: `${rows.length} rows exported.` });
   };
 
-  const exportTransactions = () => {
-    const visible = filteredTx;
+  const exportTransactions = async () => {
+    const visible = (await reportsService.fetchTransactionHistory({ allRows: true, transactionType: txType, dateRange: txDateRange })).filter(matchesTx);
     const rows = visible.map((r) => ({
       'Txn #': r.transaction_number,
       Component: r.component_name,
@@ -242,11 +254,11 @@ export const ReportsPage: React.FC = () => {
       Date: fmtDateTime(r.created_at),
     }));
     downloadCsv(toCsv(rows as unknown as Record<string, unknown>[]), `transactions-${today()}.csv`);
-    toast.success('CSV exported', { description: 'transactions.csv downloaded.' });
+    toast.success('CSV exported', { description: `${rows.length} rows exported.` });
   };
 
-  const exportBorrowing = () => {
-    const visible = filteredBorrow;
+  const exportBorrowing = async () => {
+    const visible = (await reportsService.fetchBorrowingReport({ allRows: true, status: borrowStatus, dateRange: borrowDateRange })).filter(matchesBorrow);
     const rows = visible.map((r) => ({
       'Request #': r.request_number,
       Requester: r.requester_name,
@@ -259,11 +271,11 @@ export const ReportsPage: React.FC = () => {
       Submitted: fmtDateTime(r.created_at),
     }));
     downloadCsv(toCsv(rows as unknown as Record<string, unknown>[]), `borrowing-report-${today()}.csv`);
-    toast.success('CSV exported', { description: 'borrowing-report.csv downloaded.' });
+    toast.success('CSV exported', { description: `${rows.length} rows exported.` });
   };
 
-  const exportAudit = () => {
-    const visible = filteredAudit;
+  const exportAudit = async () => {
+    const visible = (await reportsService.fetchAuditLogs({ allRows: true, tableName: auditTable, dateRange: auditDateRange })).filter(matchesAudit);
     const rows = visible.map((r) => ({
       Table: r.table_name,
       'Record ID': r.record_id,
@@ -274,39 +286,43 @@ export const ReportsPage: React.FC = () => {
       Timestamp: fmtDateTime(r.created_at),
     }));
     downloadCsv(toCsv(rows as unknown as Record<string, unknown>[]), `audit-log-${today()}.csv`);
-    toast.success('CSV exported', { description: 'audit-log.csv downloaded.' });
+    toast.success('CSV exported', { description: `${rows.length} rows exported.` });
   };
 
   // ── Client-side filtering ─────────────────────────────────────────────────
 
-  const filteredLowStock = lowStockData.filter((r) => {
+  const matchesLowStock = (r: LowStockReportRow) => {
     const q = lowStockSearch.toLowerCase();
     return !q || r.name.toLowerCase().includes(q) || r.sku.toLowerCase().includes(q) ||
       (r.category_name?.toLowerCase().includes(q) ?? false);
-  });
+  };
+  const filteredLowStock = lowStockData.filter(matchesLowStock);
 
-  const filteredTx = txData.filter((r) => {
+  const matchesTx = (r: TransactionReportRow) => {
     const q = txSearch.toLowerCase();
     return !q || r.component_name.toLowerCase().includes(q) ||
       r.component_sku.toLowerCase().includes(q) ||
       (r.performed_by_name?.toLowerCase().includes(q) ?? false);
-  });
+  };
+  const filteredTx = txData.filter(matchesTx);
 
-  const filteredBorrow = borrowData.filter((r) => {
+  const matchesBorrow = (r: BorrowingReportRow) => {
     const q = borrowSearch.toLowerCase();
     return !q || r.request_number.toLowerCase().includes(q) ||
       r.requester_name.toLowerCase().includes(q) ||
       r.requester_email.toLowerCase().includes(q) ||
       r.component_summary.toLowerCase().includes(q);
-  });
+  };
+  const filteredBorrow = borrowData.filter(matchesBorrow);
 
-  const filteredAudit = auditData.filter((r) => {
+  const matchesAudit = (r: AuditLogRow) => {
     const q = auditSearch.toLowerCase();
     return !q || r.action.toLowerCase().includes(q) ||
       r.table_name.toLowerCase().includes(q) ||
       (r.performed_by_name?.toLowerCase().includes(q) ?? false) ||
       r.record_id.toLowerCase().includes(q);
-  });
+  };
+  const filteredAudit = auditData.filter(matchesAudit);
 
   if (!isStaff) {
     return (
@@ -379,7 +395,7 @@ export const ReportsPage: React.FC = () => {
                   <Button variant="outline" size="sm" className="text-xs" onClick={loadCategory} disabled={isCategoryLoading}>
                     <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${isCategoryLoading ? 'animate-spin' : ''}`} /> Refresh
                   </Button>
-                  <Button variant="outline" size="sm" className="text-xs" onClick={exportInventoryByCategory} disabled={categoryData.length === 0}>
+                  <Button variant="outline" size="sm" className="text-xs" onClick={() => void runExport(exportInventoryByCategory)} disabled={isExporting}>
                     <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
                   </Button>
                 </div>
@@ -457,7 +473,7 @@ export const ReportsPage: React.FC = () => {
                   <Button variant="outline" size="sm" className="text-xs" onClick={loadLowStock} disabled={isLowStockLoading}>
                     <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${isLowStockLoading ? 'animate-spin' : ''}`} /> Refresh
                   </Button>
-                  <Button variant="outline" size="sm" className="text-xs" onClick={exportLowStock} disabled={filteredLowStock.length === 0}>
+                  <Button variant="outline" size="sm" className="text-xs" onClick={() => void runExport(exportLowStock)} disabled={isExporting}>
                     <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
                   </Button>
                 </div>
@@ -541,7 +557,7 @@ export const ReportsPage: React.FC = () => {
                   <Button variant="outline" size="sm" className="text-xs" onClick={loadTransactions} disabled={isTxLoading}>
                     <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${isTxLoading ? 'animate-spin' : ''}`} /> Refresh
                   </Button>
-                  <Button variant="outline" size="sm" className="text-xs" onClick={exportTransactions} disabled={filteredTx.length === 0}>
+                  <Button variant="outline" size="sm" className="text-xs" onClick={() => void runExport(exportTransactions)} disabled={isExporting}>
                     <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
                   </Button>
                 </div>
@@ -662,7 +678,7 @@ export const ReportsPage: React.FC = () => {
                   <Button variant="outline" size="sm" className="text-xs" onClick={loadBorrowing} disabled={isBorrowLoading}>
                     <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${isBorrowLoading ? 'animate-spin' : ''}`} /> Refresh
                   </Button>
-                  <Button variant="outline" size="sm" className="text-xs" onClick={exportBorrowing} disabled={filteredBorrow.length === 0}>
+                  <Button variant="outline" size="sm" className="text-xs" onClick={() => void runExport(exportBorrowing)} disabled={isExporting}>
                     <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
                   </Button>
                 </div>
@@ -688,6 +704,7 @@ export const ReportsPage: React.FC = () => {
                   <option value="pending">Pending</option>
                   <option value="approved">Approved</option>
                   <option value="issued">Issued</option>
+                  <option value="fulfilled">Fulfilled</option>
                   <option value="partially_returned">Partially Returned</option>
                   <option value="returned">Returned</option>
                   <option value="rejected">Rejected</option>
@@ -740,7 +757,7 @@ export const ReportsPage: React.FC = () => {
                           <TableCell className="py-2.5 text-xs text-muted-foreground max-w-[200px] truncate" title={r.component_summary}>
                             {r.component_summary}
                           </TableCell>
-                          <TableCell className="py-2.5 text-xs font-mono">{fmtDate(r.expected_return_date)}</TableCell>
+                          <TableCell className="py-2.5 text-xs font-mono">{r.expected_return_date ? fmtDate(r.expected_return_date) : '—'}</TableCell>
                           <TableCell className="py-2.5 text-xs font-mono text-muted-foreground">
                             {r.actual_return_date ? fmtDate(r.actual_return_date) : '—'}
                           </TableCell>
@@ -775,7 +792,7 @@ export const ReportsPage: React.FC = () => {
                     <Button variant="outline" size="sm" className="text-xs" onClick={loadAudit} disabled={isAuditLoading}>
                       <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${isAuditLoading ? 'animate-spin' : ''}`} /> Refresh
                     </Button>
-                    <Button variant="outline" size="sm" className="text-xs" onClick={exportAudit} disabled={filteredAudit.length === 0}>
+                    <Button variant="outline" size="sm" className="text-xs" onClick={() => void runExport(exportAudit)} disabled={isExporting}>
                       <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV
                     </Button>
                   </div>

@@ -147,6 +147,7 @@ export const BorrowingModule: React.FC = () => {
     { value: 'pending',           label: 'Pending Review'      },
     { value: 'approved',          label: 'Approved'            },
     { value: 'issued',            label: 'Issued / On Loan'    },
+    { value: 'fulfilled', label: 'Fulfilled' },
     { value: 'partially_returned',label: 'Partially Returned'  },
     { value: 'returned',          label: 'Returned'            },
     { value: 'rejected',          label: 'Rejected'            },

@@ -18,6 +18,27 @@ import type { ComponentFormValues } from '@/schemas/inventory';
  * All queries respect PostgreSQL Row Level Security (RLS) policies.
  */
 export const inventoryService = {
+  async fetchReorderList(page: number, filter: string) {
+    const size = 20;
+    let query = supabase.from('component_reorder_list').select('*', { count: 'exact' });
+    if (filter !== 'all') query = query.eq('reorder_status', filter);
+    const { data, count, error } = await query.order('sku').range(page * size, (page + 1) * size - 1);
+    if (error) throw new Error(error.message);
+    return { rows: (data ?? []) as ComponentWithRelations[], pages: Math.ceil((count ?? 0) / size) };
+  },
+
+  async advanceReorder(component: ComponentWithRelations, status: 'to_order' | 'ordered' | 'received',
+    receipt?: { quantity: number; reference?: string; notes?: string }) {
+    const { error } = await supabase.rpc('advance_component_reorder', {
+      p_component_id: component.id,
+      p_revision: component.reorder_revision,
+      p_status: status,
+      p_quantity: receipt?.quantity ?? null,
+      p_reference: receipt?.reference || null,
+      p_notes: receipt?.notes || null,
+    });
+    if (error) throw new Error(error.message);
+  },
   /**
    * Fetch paginated components catalog matching search and filter criteria.
    */
@@ -221,6 +242,7 @@ export const inventoryService = {
       manufacturer: values.manufacturer?.trim() || null,
       manufacturer_part_number: values.manufacturer_part_number?.trim() || null,
       package_type: values.package_type?.trim() || null,
+      is_consumable: values.is_consumable ?? false,
       unit_of_measurement: values.unit_of_measurement || 'pcs',
       min_threshold: values.min_threshold,
       quantity_on_hand: 0,
@@ -295,6 +317,7 @@ export const inventoryService = {
       updatePayload.manufacturer_part_number = values.manufacturer_part_number?.trim() || null;
     }
     if (values.package_type !== undefined) updatePayload.package_type = values.package_type?.trim() || null;
+    if (values.is_consumable !== undefined) updatePayload.is_consumable = values.is_consumable;
     if (values.unit_of_measurement !== undefined) updatePayload.unit_of_measurement = values.unit_of_measurement;
     if (values.min_threshold !== undefined) updatePayload.min_threshold = values.min_threshold;
     if (values.datasheet_url !== undefined) updatePayload.datasheet_url = values.datasheet_url?.trim() || null;
