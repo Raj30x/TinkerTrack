@@ -1,3 +1,4 @@
+import { safeWebUrl } from '@/utils/urls';
 import { z } from 'zod';
 
 export const componentSchema = z.object({
@@ -14,19 +15,19 @@ export const componentSchema = z.object({
     .trim(),
   category_id: z
     .string()
-    .uuid('Please select a valid category')
+    .guid('Please select a valid category')
     .optional()
     .nullable()
     .or(z.literal('')),
   storage_location_id: z
     .string()
-    .uuid('Please select a valid storage location')
+    .guid('Please select a valid storage location')
     .optional()
     .nullable()
     .or(z.literal('')),
   storage_location: z.string().max(200).optional().nullable(),
   min_threshold: z.coerce
-    .number({ invalid_type_error: 'Minimum threshold must be a number' })
+    .number({ error: 'Minimum threshold must be a number' })
     .int('Threshold must be a whole integer')
     .nonnegative('Minimum threshold cannot be negative')
     .default(5),
@@ -39,20 +40,20 @@ export const componentSchema = z.object({
   datasheet_url: z
     .string()
     .trim()
-    .url('Must be a valid URL (starting with http:// or https://)')
+    .refine(value => Boolean(safeWebUrl(value)), 'Must be a valid HTTP or HTTPS URL')
     .optional()
     .nullable()
     .or(z.literal('')),
   image_url: z
     .string()
     .trim()
-    .url('Must be a valid URL')
+    .refine(value => Boolean(safeWebUrl(value)), 'Must be a valid HTTP or HTTPS URL')
     .optional()
     .nullable()
     .or(z.literal('')),
   is_active: z.boolean().default(true),
   initial_quantity: z.coerce
-    .number({ invalid_type_error: 'Initial quantity must be a number' })
+    .number({ error: 'Initial quantity must be a number' })
     .int('Initial quantity must be an integer')
     .nonnegative('Initial quantity cannot be negative')
     .optional()
@@ -63,9 +64,9 @@ export const componentSchema = z.object({
 export type ComponentFormValues = z.infer<typeof componentSchema>;
 
 export const stockReceiptSchema = z.object({
-  component_id: z.string().uuid('Please select a valid component'),
+  component_id: z.string().guid('Please select a valid component'),
   quantity: z.coerce
-    .number({ invalid_type_error: 'Received quantity must be a number' })
+    .number({ error: 'Received quantity must be a number' })
     .int('Quantity must be a whole integer')
     .positive('Quantity received must be greater than zero'),
   reference: z
@@ -86,16 +87,16 @@ export type StockReceiptFormValues = z.infer<typeof stockReceiptSchema>;
 
 export const stockAdjustmentSchema = z
   .object({
-    component_id: z.string().uuid('Please select a valid component'),
+    component_id: z.string().guid('Please select a valid component'),
     adjustment_type: z.enum(['audit_adjustment', 'stock_in', 'stock_out', 'damaged_loss'], {
-      errorMap: () => ({ message: 'Please select a valid adjustment classification' }),
+      error: 'Please select a valid adjustment classification',
     }),
     adjustment_quantity: z.coerce
-      .number({ invalid_type_error: 'Adjustment quantity must be a number' })
+      .number({ error: 'Adjustment quantity must be a number' })
       .int('Adjustment quantity must be an integer')
       .optional(),
     quantity: z.coerce
-      .number({ invalid_type_error: 'Quantity must be a number' })
+      .number({ error: 'Quantity must be a number' })
       .int('Quantity must be an integer')
       .positive('Quantity must be greater than zero')
       .optional(),

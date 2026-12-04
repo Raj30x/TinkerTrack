@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 export const borrowRequestItemSchema = z.object({
-  component_id: z.string().uuid('Invalid component ID'),
+  component_id: z.string().guid('Invalid component ID'),
   quantity_requested: z
-    .number({ invalid_type_error: 'Quantity must be a number' })
+    .number({ error: 'Quantity must be a number' })
     .int('Quantity must be an integer')
     .positive('Quantity must be at least 1')
     .max(100, 'Cannot request more than 100 units per component'),
@@ -30,14 +30,14 @@ export const borrowRequestSchema = z.object({
 export type BorrowRequestFormValues = z.infer<typeof borrowRequestSchema>;
 
 export const approveRequestSchema = z.object({
-  request_id: z.string().uuid('Invalid request ID'),
+  request_id: z.string().guid('Invalid request ID'),
   notes:      z.string().max(500).trim().optional().nullable(),
 });
 
 export type ApproveRequestFormValues = z.infer<typeof approveRequestSchema>;
 
 export const rejectRequestSchema = z.object({
-  request_id: z.string().uuid('Invalid request ID'),
+  request_id: z.string().guid('Invalid request ID'),
   reason: z
     .string()
     .min(5, 'Rejection reason must be at least 5 characters')
@@ -48,24 +48,24 @@ export const rejectRequestSchema = z.object({
 export type RejectRequestFormValues = z.infer<typeof rejectRequestSchema>;
 
 export const issueRequestSchema = z.object({
-  request_id: z.string().uuid('Invalid request ID'),
+  request_id: z.string().guid('Invalid request ID'),
   notes:      z.string().max(500).trim().optional().nullable(),
 });
 
 export type IssueRequestFormValues = z.infer<typeof issueRequestSchema>;
 
 export const returnRequestSchema = z.object({
-  request_id: z.string().uuid('Invalid request ID'),
+  request_id: z.string().guid('Invalid request ID'),
   notes:      z.string().max(500).trim().optional().nullable(),
 });
 
 export type ReturnRequestFormValues = z.infer<typeof returnRequestSchema>;
 
 export const partialReturnSchema = z.object({
-  request_id: z.string().uuid('Invalid request ID'),
-  item_id:    z.string().uuid('Invalid item ID'),
+  request_id: z.string().guid('Invalid request ID'),
+  item_id:    z.string().guid('Invalid item ID'),
   return_qty: z
-    .number({ invalid_type_error: 'Return quantity must be a number' })
+    .number({ error: 'Return quantity must be a number' })
     .int('Return quantity must be an integer')
     .positive('Return quantity must be greater than zero'),
   notes: z.string().max(500).trim().optional().nullable(),

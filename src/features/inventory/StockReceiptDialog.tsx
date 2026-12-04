@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -40,7 +41,7 @@ export const StockReceiptDialog: React.FC<StockReceiptDialogProps> = ({
     watch,
     reset,
     formState: { errors },
-  } = useForm<StockReceiptFormValues>({
+  } = useForm<z.input<typeof stockReceiptSchema>, unknown, StockReceiptFormValues>({
     resolver: zodResolver(stockReceiptSchema),
     defaultValues: {
       component_id: component?.id || '',

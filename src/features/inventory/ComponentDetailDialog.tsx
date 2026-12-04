@@ -1,3 +1,4 @@
+import { safeWebUrl } from '@/utils/urls';
 import React, { useState, useEffect } from 'react';
 import {
   ExternalLink,
@@ -115,9 +116,9 @@ export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
               </span>
               {getStatusBadge()}
             </div>
-            {component.datasheet_url && (
+            {safeWebUrl(component.datasheet_url) && (
               <a
-                href={component.datasheet_url}
+                href={safeWebUrl(component.datasheet_url)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"

@@ -65,7 +65,7 @@ export const accessRequestSchema = z.object({
   full_name: z.string().min(2, 'Full name is required').max(100),
   email: z.string().email('Enter a valid email address'),
   requested_role: z.enum(['faculty', 'lab_assistant'], {
-    errorMap: () => ({ message: 'Please select an authorized role' }),
+    error: 'Please select an authorized role',
   }),
   department: z.string().min(2, 'Department is required').max(100),
   staff_or_employee_id: z.string().min(2, 'Faculty/Staff ID is required').max(50),

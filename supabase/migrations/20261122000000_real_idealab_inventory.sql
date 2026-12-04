@@ -34,6 +34,10 @@ DECLARE
     v_loc_tool UUID;
     v_loc_csm UUID;
 BEGIN
+    IF EXISTS (SELECT 1 FROM public.borrow_requests)
+       OR EXISTS (SELECT 1 FROM public.inventory_transactions) THEN
+        RAISE EXCEPTION 'Inventory reseed refused: borrowing or stock history exists. Reconcile this migration against a backup before deploying.';
+    END IF;
     -- ---------------------------------------------------------------------------------
     -- 1. CLEAN UP PREVIOUS DEMO SEED DATA
     -- ---------------------------------------------------------------------------------

@@ -1,3 +1,4 @@
+import { safeWebUrl } from '@/utils/urls';
 import React from 'react';
 import {
   FileText,
@@ -222,9 +223,9 @@ export const ComponentTable: React.FC<ComponentTableProps> = ({
                 <TableCell className="py-2.5 text-right pr-4">
                   <div className="flex items-center justify-end gap-1">
                     {/* Datasheet Link */}
-                    {comp.datasheet_url ? (
+                    {safeWebUrl(comp.datasheet_url) ? (
                       <a
-                        href={comp.datasheet_url}
+                        href={safeWebUrl(comp.datasheet_url)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-primary transition-colors"
