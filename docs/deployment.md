@@ -6,7 +6,7 @@ This document establishes the official pre-deployment, database migration, first
 
 ## 1. System Architecture & Deployment Targets
 
-- **Frontend Application**: React 18+ / TypeScript / Vite, deployed to **Cloudflare Pages**.
+- **Frontend Application**: React 18+ / TypeScript / Vite, deployed to **Cloudflare Workers static assets**.
 - **Backend & Authentication**: **Hosted Supabase** (PostgreSQL 15+, Supabase Auth, Row Level Security, Stored Procedures).
 - **Access Model**: Role-Based Access Control (RBAC) governing `admin`, `lab_assistant`, `faculty`, and `student` roles with strict view isolation.
 
@@ -16,7 +16,7 @@ This document establishes the official pre-deployment, database migration, first
 
 ### Required Environment Variables
 
-Configure these variables in your deployment environment (e.g. Cloudflare Pages dashboard or local `.env.local`):
+Configure these variables in your deployment environment (e.g. Cloudflare build settings or local `.env.local`):
 
 | Variable Name | Description | Environment | Client Safe? |
 | :--- | :--- | :--- | :---: |
@@ -31,31 +31,30 @@ Configure these variables in your deployment environment (e.g. Cloudflare Pages 
 
 ## 3. Database Migration Deployment Procedure
 
-TinkerTrack database migrations are version-controlled in `supabase/migrations/`:
-1. `20261015000000_initial_schema.sql` (Initial core schema and transaction constraints)
-2. `20261015010000_phase2_database_schema.sql` (Phase 2 schema foundation and RLS)
-3. `20261015020000_seed_components.sql` (Curated institutional components seed data)
-4. `20261016000000_phase3_auth_and_authorization.sql` (Phase 3 Auth integration, RBAC, and RLS)
-5. `20261016010000_phase4_inventory_management.sql` (Stock receipt and adjustment stored procedures)
-6. `20261016020000_phase6_borrowing_workflow.sql` (Borrowing lifecycle: approve, issue, return, reject, partial return RPCs)
+Use the migration files in timestamp order and track applied versions through the Supabase CLI. The December migrations add consumables, reorder tracking, and protected borrowing inputs.
 
-### Applying Migrations via Supabase CLI
+For an existing project, inspect the remote migration history and back up its data before applying pending migrations. The November inventory reseed now refuses to run when borrowing or stock transaction history exists. If that guard fires, reconcile the seed migration with the existing inventory before continuing.
+
+### Applying pending migrations
+
+Initialize the local CLI configuration with `npx supabase init` if necessary, log in, and link to the intended project:
+
 ```bash
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase migration list
+npx supabase db push --dry-run
 npx supabase db push
 ```
 
-### Applying Migrations via Supabase Dashboard SQL Editor
-1. Log in to the [Supabase Dashboard](https://supabase.com/dashboard).
-2. Open your TinkerTrack project and navigate to **SQL Editor**.
-3. Open each migration file from `supabase/migrations/` in sequential order.
-4. Execute the SQL scripts and confirm `Success: No rows returned`.
+Review the dry-run list before pushing. Apply and test migrations in staging first. Deploy the updated database before the frontend that uses it.
 
 ---
 
 ## 4. First-Administrator Provisioning Procedure (Bootstrap)
 
 ### The Bootstrap Model
-By institutional security policy:
+TinkerTrack uses the following bootstrap rules:
 - Self-registration on TinkerTrack assigns standard account privileges by default (`role = 'student'`).
 - The registration UI and schema contain zero role selection inputs.
 - An anti-privilege escalation trigger (`trg_prevent_profile_escalation`) intercepts all `UPDATE` queries on `public.profiles`, rejecting any role change with an exception unless the caller is already an `admin`.
@@ -109,10 +108,10 @@ Once the initial administrator is provisioned, **all subsequent role changes mus
 
 After deploying frontend and database migrations, verify:
 
-- [ ] **RLS Activation:** Confirm all 8 tables have RLS enabled and helper functions are `SECURITY DEFINER`.
+- [ ] **RLS Activation:** Confirm all exposed tables have RLS enabled and helper functions are `SECURITY DEFINER`.
 - [ ] **Auth Redirects:** In Supabase Dashboard under **Authentication -> URL Configuration**, set:
-  - **Site URL**: `https://<your-domain>.pages.dev`
-  - **Redirect URLs**: `https://<your-domain>.pages.dev/reset-password`, `http://localhost:5173/reset-password`
+  - **Site URL**: `https://<your-domain>`
+  - **Redirect URLs**: `https://<your-domain>/reset-password`, `http://localhost:5173/reset-password`
 - [ ] **Student View Isolation:** Verify a standard user account:
   - Cannot see "User Management" or "Reports & Audit" in the sidebar navigation or dashboard.
   - Cannot see administrative stock receipt or adjustment buttons in the component catalog.
@@ -121,3 +120,25 @@ After deploying frontend and database migrations, verify:
   - Can review, approve, reject, issue, and return hardware loans.
   - Can record stock receipts and justified adjustments.
 - [ ] **Stock Movement Ledger:** Verify `public.inventory_transactions` records every stock receipt, issuance, and return with correct before/after quantities.
+
+## Git-connected automatic deployments
+
+Create a Cloudflare Worker using **Import a repository**, select TinkerTrack, and connect the production branch `main`. The repository's `wrangler.jsonc` serves `dist` and routes application URLs to `index.html`.
+
+Use Node 24 with these settings:
+
+- Build command: `npm run lint && npm test && npm audit --audit-level=moderate && npm run build`
+- Deploy command: `npm run deploy`
+- Build environment: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (or the supported anon-key alias)
+
+Cloudflare installs locked dependencies during the build. Every push or merge into the connected production branch triggers a new build. The deploy command only runs after that build command succeeds. Local edits become hosted changes after committing and pushing. Other branches can use preview deployments with a staging Supabase project.
+
+Configure the final hosted URL as Supabase's Site URL and allow its exact `/reset-password` URL. Verify the password recovery flow on that domain.
+
+Frontend deployment does not run Supabase migrations. For changes that add database columns or functions, apply reviewed pending migrations first, then merge the frontend update. A frontend rollback also leaves the database at its migrated version.
+
+The `public/_headers` policy permits the standard hosted Supabase domain and Google Fonts. If using a custom Supabase domain, update `connect-src` for that domain before deploying. The theme initialization script is external so the script policy can exclude inline scripts.
+
+After hosting, inspect response headers and test direct navigation to `/inventory`, login, password recovery, and role-specific actions.
+
+[Cloudflare Git build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
