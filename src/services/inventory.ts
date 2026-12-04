@@ -376,52 +376,10 @@ export const inventoryService = {
     });
 
     if (error) {
-      // Graceful fallback for mock or pre-migration testing environments
-      if (error.message.includes('function') && error.message.includes('record_stock_receipt')) {
-        return this.fallbackRecordStockReceipt(input);
-      }
       throw error;
     }
 
     return data;
-  },
-
-  /**
-   * Internal transactional fallback for pre-migration or mocked environments.
-   */
-  async fallbackRecordStockReceipt(input: StockReceiptInput) {
-    const comp = await this.fetchComponentById(input.componentId);
-    if (!comp) throw new Error('Target component not found.');
-
-    const newQty = comp.quantity_on_hand + input.quantity;
-    const { error: updateErr } = await supabase
-      .from('components')
-      .update({ quantity_on_hand: newQty, updated_at: new Date().toISOString() })
-      .eq('id', input.componentId);
-
-    if (updateErr) throw updateErr;
-
-    const user = (await supabase.auth.getUser()).data.user;
-    if (user?.id) {
-      await supabase.from('inventory_transactions').insert({
-        component_id: input.componentId,
-        user_id: user.id,
-        performed_by: user.id,
-        transaction_type: 'stock_in',
-        quantity_delta: input.quantity,
-        quantity: input.quantity,
-        previous_quantity: comp.quantity_on_hand,
-        new_quantity: newQty,
-        notes: input.reference ? `Ref: ${input.reference} | ${input.notes || ''}` : input.notes || 'Stock receipt',
-      });
-    }
-
-    return {
-      success: true,
-      previous_quantity: comp.quantity_on_hand,
-      new_quantity: newQty,
-      quantity_delta: input.quantity,
-    };
   },
 
   /**
@@ -450,58 +408,10 @@ export const inventoryService = {
     });
 
     if (error) {
-      if (error.message.includes('function') && error.message.includes('adjust_stock')) {
-        return this.fallbackAdjustStock(input);
-      }
       throw error;
     }
 
     return data;
-  },
-
-  /**
-   * Internal transactional fallback for pre-migration or mocked environments.
-   */
-  async fallbackAdjustStock(input: StockAdjustmentInput) {
-    const comp = await this.fetchComponentById(input.componentId);
-    if (!comp) throw new Error('Target component not found.');
-
-    const newQty = comp.quantity_on_hand + input.adjustmentQuantity;
-    if (newQty < 0) {
-      throw new Error(`Stock adjustment cannot result in negative stock (${comp.quantity_on_hand} + ${input.adjustmentQuantity} = ${newQty}).`);
-    }
-    if (newQty < comp.quantity_reserved) {
-      throw new Error(`Physical stock cannot be reduced below reserved loan units (${comp.quantity_reserved}).`);
-    }
-
-    const { error: updateErr } = await supabase
-      .from('components')
-      .update({ quantity_on_hand: newQty, updated_at: new Date().toISOString() })
-      .eq('id', input.componentId);
-
-    if (updateErr) throw updateErr;
-
-    const user = (await supabase.auth.getUser()).data.user;
-    if (user?.id) {
-      await supabase.from('inventory_transactions').insert({
-        component_id: input.componentId,
-        user_id: user.id,
-        performed_by: user.id,
-        transaction_type: input.transactionType || 'audit_adjustment',
-        quantity_delta: input.adjustmentQuantity,
-        quantity: Math.abs(input.adjustmentQuantity),
-        previous_quantity: comp.quantity_on_hand,
-        new_quantity: newQty,
-        notes: `Reason: ${input.reason}${input.notes ? ` - ${input.notes}` : ''}`,
-      });
-    }
-
-    return {
-      success: true,
-      previous_quantity: comp.quantity_on_hand,
-      new_quantity: newQty,
-      quantity_delta: input.adjustmentQuantity,
-    };
   },
 
   /**
