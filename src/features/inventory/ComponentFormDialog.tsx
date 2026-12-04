@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -52,7 +53,7 @@ export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
     watch,
     reset,
     formState: { errors },
-  } = useForm<ComponentFormValues>({
+  } = useForm<z.input<typeof componentSchema>, unknown, ComponentFormValues>({
     resolver: zodResolver(componentSchema),
     defaultValues: {
       sku: '',

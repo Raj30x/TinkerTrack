@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -48,7 +49,7 @@ export const StockAdjustmentDialog: React.FC<StockAdjustmentDialogProps> = ({
     setValue,
     reset,
     formState: { errors },
-  } = useForm<StockAdjustmentFormValues>({
+  } = useForm<z.input<typeof stockAdjustmentSchema>, unknown, StockAdjustmentFormValues>({
     resolver: zodResolver(stockAdjustmentSchema),
     defaultValues: {
       component_id: component?.id || '',
@@ -68,7 +69,7 @@ export const StockAdjustmentDialog: React.FC<StockAdjustmentDialogProps> = ({
       : undefined,
   });
 
-  const delta = watch('adjustment_quantity') || 0;
+  const delta = Number(watch('adjustment_quantity')) || 0;
   const adjustmentType = watch('adjustment_type');
 
   const currentPhysical = component?.quantity_on_hand || 0;
