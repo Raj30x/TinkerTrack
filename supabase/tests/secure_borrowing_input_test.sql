@@ -56,6 +56,15 @@ BEGIN
         RAISE EXCEPTION 'Direct stock update accepted';
     EXCEPTION WHEN insufficient_privilege THEN NULL;
     END;
+    BEGIN
+        INSERT INTO public.components (sku,name,quantity_on_hand)
+        VALUES ('FORGED-STOCK','Forged stock',100);
+        RAISE EXCEPTION 'Unaudited initial stock accepted';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM NOT LIKE 'Create the component with zero stock%' THEN RAISE; END IF;
+    END;
+    INSERT INTO public.components (sku,name,quantity_on_hand,total_quantity,available_quantity,quantity_reserved,reserved_quantity)
+    VALUES ('EMPTY-CATALOG','Legitimate component',0,0,0,0,0);
     PERFORM public.record_stock_receipt('33333333-3333-4333-8333-333333333333', 2, 'Security test', NULL);
     IF NOT EXISTS (SELECT FROM public.components
         WHERE id = '33333333-3333-4333-8333-333333333333' AND quantity_on_hand = 12) THEN
