@@ -121,17 +121,23 @@ After deploying frontend and database migrations, verify:
   - Can record stock receipts and justified adjustments.
 - [ ] **Stock Movement Ledger:** Verify `public.inventory_transactions` records every stock receipt, issuance, and return with correct before/after quantities.
 
-## Git-connected automatic deployments
+## GitHub Actions automatic deployments
 
-Create a Cloudflare Worker using **Import a repository**, select TinkerTrack, and connect the production branch `main`. The repository's `wrangler.jsonc` serves `dist` and routes application URLs to `index.html`.
+The CI workflow tests and builds pull requests. On a push to `main`, or a manual run on `main`, it also deploys the resulting `dist` directory to the existing Cloudflare Worker named `tinkertrack`.
 
-Use Node 24 with these settings:
+### One-time setup
 
-- Build command: `npm run lint && npm test && npm audit --audit-level=moderate && npm run build`
-- Deploy command: `npm run deploy`
-- Build environment: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (or the supported anon-key alias)
+1. Create a Cloudflare API token using the **Edit Cloudflare Workers** template. Scope it to the account containing TinkerTrack.
+2. In GitHub, open **Settings → Secrets and variables → Actions → Secrets**. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as repository secrets. Obtain the account ID from Cloudflare. Keep the API token out of chat and source files.
+3. Under **Variables**, configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` with the target project's public configuration. These values are compiled into the frontend.
+4. Merge the workflow into `main` to trigger the first deployment. To retry after configuring credentials, open **Actions → CI → Run workflow**, select `main`, and run it.
 
-Cloudflare installs locked dependencies during the build. Every push or merge into the connected production branch triggers a new build. The deploy command only runs after that build command succeeds. Local edits become hosted changes after committing and pushing. Other branches can use preview deployments with a staging Supabase project.
+After setup, commit and push local changes to `main`, or merge a pull request into `main`. Lint, tests, the dependency audit, and the build must pass before publication. Missing production build values fail the workflow before publishing an unconfigured frontend.
+
+The workflow deploys to the account selected by `CLOUDFLARE_ACCOUNT_ID` using the Worker name in `wrangler.jsonc`. Verify that these identify the existing live site before enabling publication.
+
+[Cloudflare GitHub Actions setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
+
 
 Configure the final hosted URL as Supabase's Site URL and allow its exact `/reset-password` URL. Verify the password recovery flow on that domain.
 
