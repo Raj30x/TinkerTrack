@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
-import { AppLayout } from '@/components/layout/AppLayout';
+import { RootLayout } from '@/components/layout/RootLayout';
 import { InventoryPage } from '@/pages/InventoryPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { BorrowingPage } from '@/pages/BorrowingPage';
@@ -77,11 +77,7 @@ export const routes: RouteObject[] = [
   },
   {
     path: '/',
-    element: (
-      <ProtectedRoute>
-        <AppLayout />
-      </ProtectedRoute>
-    ),
+    element: <RootLayout />,
     children: [
       {
         index: true,

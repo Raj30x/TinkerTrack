@@ -111,6 +111,16 @@ describe('TinkerTrack Application Shell', () => {
     });
   });
 
+  it('shows the public homepage and student registration link to a signed-out visitor at /', async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({ data: { session: null }, error: null });
+    const memoryRouter = createMemoryRouter(routes, { initialEntries: ['/'] });
+    render(<AppProviders><RouterProvider router={memoryRouter} /></AppProviders>);
+
+    expect(await screen.findByRole('link', { name: /create student account/i }))
+      .toHaveAttribute('href', '/register/student');
+    expect(screen.getByText('Developed by Team R2Duo')).toBeInTheDocument();
+  });
+
   it('redirects unauthenticated access attempt to the login screen', async () => {
     // Temporarily mock getSession returning null
     vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
