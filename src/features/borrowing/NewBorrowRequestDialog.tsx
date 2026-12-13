@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { errorMessage } from '@/lib/errorMessage';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -15,7 +16,7 @@ import {
   CheckCircle2,
   Cpu,
 } from 'lucide-react';
-import { borrowRequestSchema, type BorrowRequestFormValues } from '@/schemas/borrowing';
+import { borrowRequestSchema, MAX_REQUEST_QUANTITY, type BorrowRequestFormValues } from '@/schemas/borrowing';
 import { borrowingService } from '@/services/borrowing';
 import { inventoryService } from '@/services/inventory';
 import { useAuth } from '@/hooks/useAuth';
@@ -155,6 +156,9 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
   // Component catalog state
   const [components, setComponents] = useState<ComponentWithRelations[]>([]);
   const [loadingComponents, setLoadingComponents] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [searchAttempt, setSearchAttempt] = useState(0);
+  const submission = useRef<{ key: string; id: string } | null>(null);
   const [selectedComponents, setSelectedComponents] = useState<Record<string, ComponentWithRelations>>({});
   const [componentSearch, setComponentSearch] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
@@ -185,34 +189,33 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
   const watchedItems = watch('items');
 
   // ── Load available components ──
-  const loadComponents = useCallback(async (search: string) => {
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
     setLoadingComponents(true);
-    try {
-      const result = await inventoryService.fetchComponents({
-        search: search || undefined,
+    setCatalogError(null);
+    const timer = setTimeout(() => {
+      inventoryService.fetchComponents({
+        search: componentSearch || undefined,
         availability: 'in_stock',
         pageSize: 40,
         sortBy: 'name',
         sortOrder: 'asc',
+      }).then(result => {
+        if (current) setComponents(result.data.filter(c => c.is_active));
+      }).catch(error => {
+        if (current) setCatalogError(errorMessage(error, 'Could not load components.'));
+      }).finally(() => {
+        if (current) setLoadingComponents(false);
       });
-      setComponents(result.data.filter((c) => c.is_active));
-    } catch {
-      // non-fatal
-    } finally {
-      setLoadingComponents(false);
-    }
-  }, []);
-
-  // Debounce search
-  useEffect(() => {
-    if (!open) return;
-    const t = setTimeout(() => loadComponents(componentSearch), 250);
-    return () => clearTimeout(t);
-  }, [componentSearch, open, loadComponents]);
+    }, 250);
+    return () => { current = false; clearTimeout(timer); };
+  }, [open, componentSearch, searchAttempt]);
 
   // Reset fully on open
   useEffect(() => {
     if (open) {
+      submission.current = null;
       setSelectedComponents(initialComponent ? { [initialComponent.id]: initialComponent } : {});
       setStep(0);
       setServerError(null);
@@ -252,7 +255,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
     if (existing !== -1) {
       // bump quantity instead of duplicating
       const cur = watchedItems[existing]?.quantity_requested ?? 1;
-      const max = comp.available_quantity;
+      const max = Math.min(comp.available_quantity, MAX_REQUEST_QUANTITY);
       update(existing, {
         component_id: comp.id,
         quantity_requested: Math.min(cur + 1, max),
@@ -281,7 +284,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
         toast.error('Add at least one component');
         return;
       }
-      setStep(1);
+      if (await trigger('items')) setStep(1);
     } else if (step === 1) {
       const ok = await trigger(['purpose', 'project_name', 'course_code', 'expected_return_date', 'notes']);
       if (ok) setStep(2);
@@ -309,24 +312,26 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
     setIsSubmitting(true);
     setServerError(null);
     try {
-      await borrowingService.createBorrowRequest(
-        {
-          purpose: values.purpose,
-          project_name: values.project_name ?? null,
-          course_code: values.course_code ?? null,
-          expected_return_date: needsReturn ? values.expected_return_date : null,
-          notes: values.notes ?? null,
-          items: values.items,
-        },
-        user.id
-      );
+      const input = {
+        purpose: values.purpose,
+        project_name: values.project_name ?? null,
+        course_code: values.course_code ?? null,
+        expected_return_date: needsReturn ? values.expected_return_date : null,
+        notes: values.notes ?? null,
+        items: values.items,
+      };
+      const key = JSON.stringify([user.id, input]);
+      if (submission.current?.key !== key) {
+        submission.current = { key, id: crypto.randomUUID() };
+      }
+      await borrowingService.createBorrowRequest(input, submission.current.id);
       toast.success('Request Submitted', {
         description: 'Your borrow request has been submitted for staff review.',
       });
       onOpenChange(false);
       onSuccess();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to submit request.';
+      const msg = errorMessage(err, 'Failed to submit request.');
       setServerError(msg);
       toast.error('Submission Failed', { description: msg });
     } finally {
@@ -435,6 +440,11 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                         <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground">
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           Searching components...
+                        </div>
+                      ) : catalogError ? (
+                        <div className="px-4 py-3 text-xs" role="alert">
+                          {catalogError}
+                          <Button type="button" variant="ghost" size="sm" onClick={() => setSearchAttempt(n => n + 1)}>Retry</Button>
                         </div>
                       ) : filteredComponents.length === 0 ? (
                         <div className="px-4 py-3 text-xs text-muted-foreground">
@@ -564,7 +574,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                               name={comp?.name ?? "component"}
                               value={qty}
                               min={1}
-                              max={max}
+                              max={Math.min(max, MAX_REQUEST_QUANTITY)}
                               onChange={(v) => handleQtyChange(index, v)}
                             />
 

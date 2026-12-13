@@ -134,63 +134,22 @@ export const borrowingService = {
     return data as unknown as BorrowRequestWithDetails;
   },
 
-  /**
-   * Create a new borrow request (student action).
-   * Inserts the header and all line items in sequence.
-   * RLS enforces: user_id = auth.uid(), status = 'pending'.
-   */
-  async createBorrowRequest(
-    input: CreateBorrowRequestInput,
-    userId: string
-  ): Promise<BorrowRequestWithDetails> {
-    if (!isSupabaseConfigured) {
-      throw new Error('Supabase client is not configured.');
+  /** Save the entire request in one database transaction under the signed-in user's identity. */
+  async createBorrowRequest(input: CreateBorrowRequestInput, submissionId: string): Promise<void> {
+    if (!isSupabaseConfigured) throw new Error('Supabase client is not configured.');
+    const { error } = await supabase.rpc('submit_borrow_request', {
+      p_id: submissionId,
+      p_purpose: input.purpose.trim(),
+      p_project_name: input.project_name?.trim() || null,
+      p_course_code: input.course_code?.trim() || null,
+      p_expected_return_date: input.expected_return_date,
+      p_notes: input.notes?.trim() || null,
+      p_items: input.items,
+    });
+    if (error?.code === 'PGRST202') {
+      throw new Error('Request submission is unavailable. Ask the lab administrator to apply the borrowing database update.');
     }
-
-    if (!input.items || input.items.length === 0) {
-      throw new Error('At least one component must be included in the request.');
-    }
-
-    // Insert the request header
-    const { data: header, error: headerErr } = await supabase
-      .from('borrow_requests')
-      .insert({
-        user_id:              userId,
-        student_id:           userId,
-        purpose:              input.purpose.trim(),
-        project_name:         input.project_name?.trim() || null,
-        course_code:          input.course_code?.trim()  || null,
-        required_date:        input.expected_return_date,
-        expected_return_date: input.expected_return_date,
-        notes:                input.notes?.trim() || null,
-        status:               'pending',
-      })
-      .select('id, request_number')
-      .single();
-
-    if (headerErr) throw headerErr;
-
-    // Insert line items
-    const itemRows = input.items.map((item) => ({
-      request_id:         header.id,
-      component_id:       item.component_id,
-      quantity_requested: item.quantity_requested,
-    }));
-
-    const { error: itemsErr } = await supabase
-      .from('borrow_request_items')
-      .insert(itemRows);
-
-    if (itemsErr) {
-      // Best-effort cleanup of the orphaned header
-      await supabase.from('borrow_requests').delete().eq('id', header.id);
-      throw itemsErr;
-    }
-
-    // Return the full enriched request
-    const full = await this.fetchBorrowRequestById(header.id);
-    if (!full) throw new Error('Failed to retrieve created request.');
-    return full;
+    if (error) throw new Error(extractErrorMessage(error));
   },
 
   /**

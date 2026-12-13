@@ -1,12 +1,14 @@
 import { z } from 'zod';
 
+export const MAX_REQUEST_QUANTITY = 100;
+
 export const borrowRequestItemSchema = z.object({
   component_id: z.string().guid('Invalid component ID'),
   quantity_requested: z
     .number({ error: 'Quantity must be a number' })
     .int('Quantity must be an integer')
     .positive('Quantity must be at least 1')
-    .max(100, 'Cannot request more than 100 units per component'),
+    .max(MAX_REQUEST_QUANTITY, 'Cannot request more than 100 units per component'),
 });
 
 export const borrowRequestSchema = z.object({
