@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { borrowingService } from '@/services/borrowing';
+import { errorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -101,7 +102,7 @@ export const BorrowingModule: React.FC = () => {
       });
       setResult(data);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load requests.';
+      const msg = errorMessage(err, 'Failed to load requests.');
       setQueryError(msg);
       toast.error('Query Failed', { description: msg });
     } finally {
@@ -130,7 +131,7 @@ export const BorrowingModule: React.FC = () => {
       });
       loadRequests();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Cancellation failed.';
+      const msg = errorMessage(err, 'Cancellation failed.');
       toast.error('Cancel Failed', { description: msg });
     }
   };
