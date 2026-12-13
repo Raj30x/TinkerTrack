@@ -151,3 +151,6 @@ vite.config.ts.timestamp-*
 
 # Cloudflare local state
 .wrangler/
+
+# Vercel local project settings
+.vercel/

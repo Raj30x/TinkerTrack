@@ -6,7 +6,7 @@ This document establishes the official pre-deployment, database migration, first
 
 ## 1. System Architecture & Deployment Targets
 
-- **Frontend Application**: React 18+ / TypeScript / Vite, deployed to **Cloudflare Workers static assets**.
+- **Frontend Application**: React 18+ / TypeScript / Vite, deployed to **Vercel**.
 - **Backend & Authentication**: **Hosted Supabase** (PostgreSQL 15+, Supabase Auth, Row Level Security, Stored Procedures).
 - **Access Model**: Role-Based Access Control (RBAC) governing `admin`, `lab_assistant`, `faculty`, and `student` roles with strict view isolation.
 
@@ -16,7 +16,7 @@ This document establishes the official pre-deployment, database migration, first
 
 ### Required Environment Variables
 
-Configure these variables in your deployment environment (e.g. Cloudflare build settings or local `.env.local`):
+Configure these variables in your deployment environment (e.g. Vercel project settings or local `.env.local`):
 
 | Variable Name | Description | Environment | Client Safe? |
 | :--- | :--- | :--- | :---: |
@@ -121,24 +121,24 @@ After deploying frontend and database migrations, verify:
   - Can record stock receipts and justified adjustments.
 - [ ] **Stock Movement Ledger:** Verify `public.inventory_transactions` records every stock receipt, issuance, and return with correct before/after quantities.
 
-## Git-connected automatic deployments
+## Vercel deployment and automatic updates
 
-Create a Cloudflare Worker using **Import a repository**, select TinkerTrack, and connect the production branch `main`. The repository's `wrangler.jsonc` serves `dist` and routes application URLs to `index.html`.
+1. Import **Raj30x/TinkerTrack** at https://vercel.com/new using the GitHub account with access to the repository. Choose the existing repository to keep automatic updates connected to its commits.
+2. Use **Vite** as the framework and the repository root as the root directory. `vercel.json` defines the build command, `dist` output, SPA routing and security headers. Use Node **24.x**.
+3. Before the first deployment, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from the intended Supabase project to Vercel's Environment Variables. Enable them for Production and Preview as appropriate. A separate Supabase staging project is preferable for previews that will modify records.
+4. Deploy. The build runs lint, tests, the dependency audit and the production build before Vercel publishes the site. The Vercel build fails clearly when its Supabase public configuration is missing or uses a private key.
+5. Set `main` as the production branch under the project's Git settings. Pushes and merges into `main` then trigger automatic production builds. Other branches and pull requests create preview deployments.
+6. Configure the final hosted URL as Supabase's Site URL and allow its exact `/reset-password` URL. Verify login and password recovery on that domain.
 
-Use Node 24 with these settings:
+Local file edits go live after committing and pushing, or merging a pull request. The existing GitHub Actions workflows continue to check app and database changes. Vercel's Git integration publishes the frontend, so this setup uses the Vercel account connection instead of deployment tokens stored in GitHub.
 
-- Build command: `npm run lint && npm test && npm audit --audit-level=moderate && npm run build`
-- Deploy command: `npm run deploy`
-- Build environment: `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (or the supported anon-key alias)
+After changing Vercel environment variables, redeploy so Vite compiles their values into the frontend. Use the Supabase publishable or anon key in the frontend. Keep service-role keys private.
 
-Cloudflare installs locked dependencies during the build. Every push or merge into the connected production branch triggers a new build. The deploy command only runs after that build command succeeds. Local edits become hosted changes after committing and pushing. Other branches can use preview deployments with a staging Supabase project.
+Frontend deployment does not apply Supabase migrations. For features requiring new columns or functions, back up the database and apply reviewed migrations before deploying the corresponding frontend. A frontend rollback leaves the database at its migrated version.
 
-Configure the final hosted URL as Supabase's Site URL and allow its exact `/reset-password` URL. Verify the password recovery flow on that domain.
+Disconnect the retired Cloudflare Git build integration from its dashboard to stop its build notifications. Its existing deployed site can stay available during the move. Update bookmarks and Supabase redirects after confirming the Vercel site works.
 
-Frontend deployment does not run Supabase migrations. For changes that add database columns or functions, apply reviewed pending migrations first, then merge the frontend update. A frontend rollback also leaves the database at its migrated version.
+The security policy in `vercel.json` allows standard hosted Supabase domains and Google Fonts. Update `connect-src` if the Supabase project uses a custom domain. Test direct navigation to `/inventory`, `/borrowing`, login, password recovery, and role-specific operations after deployment.
 
-The `public/_headers` policy permits the standard hosted Supabase domain and Google Fonts. If using a custom Supabase domain, update `connect-src` for that domain before deploying. The theme initialization script is external so the script policy can exclude inline scripts.
-
-After hosting, inspect response headers and test direct navigation to `/inventory`, login, password recovery, and role-specific actions.
-
-[Cloudflare Git build configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+[Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+[Automatic Git deployments](https://vercel.com/docs/deployments/git)
