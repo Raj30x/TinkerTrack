@@ -12,6 +12,11 @@ export interface AuthResponse<T = unknown> {
  * All operations interact directly with Supabase Auth and RLS-protected database tables.
  */
 export const authService = {
+  async deleteUser(userId: string): Promise<void> {
+    const { error } = await supabase.rpc('delete_lab_user', { p_user_id: userId });
+    if (error) throw error;
+  },
+
   /**
    * Authenticate with email and password.
    */

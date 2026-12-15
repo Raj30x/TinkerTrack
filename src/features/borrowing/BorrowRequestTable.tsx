@@ -21,10 +21,12 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { RequestStatusBadge } from './RequestStatusBadge';
+import { RequestRemoval } from './RequestRemoval';
 import { isBorrowRequestOverdue } from '@/types/borrowing';
 import type { BorrowRequestWithDetails } from '@/types/borrowing';
 
 interface BorrowRequestTableProps {
+  onRemoved?: () => void;
   requests: BorrowRequestWithDetails[];
   isLoading: boolean;
   isStaffView?: boolean;
@@ -37,6 +39,7 @@ interface BorrowRequestTableProps {
 }
 
 export const BorrowRequestTable: React.FC<BorrowRequestTableProps> = ({
+  onRemoved,
   requests,
   isLoading,
   isStaffView = false,
@@ -198,6 +201,10 @@ export const BorrowRequestTable: React.FC<BorrowRequestTableProps> = ({
                       <Eye className="h-4 w-4" />
                       <span className="sr-only">View Details</span>
                     </Button>
+
+                    {isStaffView && onRemoved && ['pending', 'cancelled', 'rejected'].includes(req.status) && (
+                      <RequestRemoval request={req} onRemoved={onRemoved} />
+                    )}
 
                     {/* Staff: Approve */}
                     {isStaffView && onApprove && req.status === 'pending' && (

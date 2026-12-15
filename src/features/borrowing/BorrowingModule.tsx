@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { borrowingService } from '@/services/borrowing';
+import { FacultyRequestQueue } from './RequestRemoval';
+import { queryClient } from '@/lib/queryClient';
 import { errorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -69,7 +71,8 @@ const MetricCard: React.FC<MetricCardProps> = ({ label, value, icon, tone = 'sla
 // ─── Main BorrowingModule ─────────────────────────────────────────────────────
 
 export const BorrowingModule: React.FC = () => {
-  const { user, isAdmin, isLabAssistant } = useAuth();
+  const { user, role, isAdmin, isLabAssistant } = useAuth();
+  const [showQueue, setShowQueue] = useState(false);
   const isStaff = isAdmin || isLabAssistant;
 
   // Data state
@@ -115,7 +118,12 @@ export const BorrowingModule: React.FC = () => {
   }, [loadRequests]);
 
   const handleRefresh = async () => {
-    await loadRequests();
+    await Promise.all([
+      loadRequests(),
+      role === 'faculty' && showQueue && queryClient.invalidateQueries({
+        queryKey: ['faculty-request-queue', user?.id],
+      }),
+    ]);
     toast.success('Refreshed', { description: 'Borrow request data synchronized.' });
   };
 
@@ -190,6 +198,15 @@ export const BorrowingModule: React.FC = () => {
           )}
         </div>
       </div>
+
+      {role === 'faculty' && user && (
+        <div className="space-y-3">
+          <Button variant="outline" aria-expanded={showQueue} onClick={() => setShowQueue(!showQueue)}>
+            {showQueue ? 'Hide student requests' : 'Student requests'}
+          </Button>
+          {showQueue && <FacultyRequestQueue userId={user.id} />}
+        </div>
+      )}
 
       {/* Staff metrics strip */}
       {isStaff && (
@@ -272,6 +289,10 @@ export const BorrowingModule: React.FC = () => {
                 totalCount={result.count}
                 onViewDetail={setDetailRequest}
                 onApprove={setApproveRequest}
+                onRemoved={() => {
+                  if (currentPage > 1 && result.data.length === 1) setCurrentPage(currentPage - 1);
+                  else void loadRequests();
+                }}
                 onReject={setRejectRequest}
                 onIssue={setIssueRequest}
                 onReturn={setReturnRequest}
@@ -371,6 +392,7 @@ export const BorrowingModule: React.FC = () => {
 // ─── RequestListContent ───────────────────────────────────────────────────────
 
 interface RequestListContentProps {
+  onRemoved?: () => void;
   requests: BorrowRequestWithDetails[];
   isLoading: boolean;
   queryError: string | null;
@@ -390,6 +412,7 @@ interface RequestListContentProps {
 }
 
 const RequestListContent: React.FC<RequestListContentProps> = ({
+  onRemoved,
   requests,
   isLoading,
   queryError,
@@ -423,6 +446,7 @@ const RequestListContent: React.FC<RequestListContentProps> = ({
   return (
     <>
       <BorrowRequestTable
+        onRemoved={onRemoved}
         requests={requests}
         isLoading={isLoading}
         isStaffView={isStaffView}
