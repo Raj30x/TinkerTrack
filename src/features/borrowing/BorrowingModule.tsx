@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Plus,
   RefreshCw,
@@ -14,7 +14,6 @@ import { FacultyRequestQueue } from './RequestRemoval';
 import { queryClient } from '@/lib/queryClient';
 import { errorMessage } from '@/lib/errorMessage';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   Select,
@@ -24,7 +23,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { BorrowRequestTable } from './BorrowRequestTable';
 import { NewBorrowRequestDialog } from './NewBorrowRequestDialog';
@@ -38,37 +36,6 @@ import type {
   PaginatedBorrowRequests,
 } from '@/types/borrowing';
 
-// ─── Metrics strip component ──────────────────────────────────────────────────
-
-interface MetricCardProps {
-  label: string;
-  value: number;
-  icon: React.ReactNode;
-  tone?: 'amber' | 'emerald' | 'violet' | 'slate';
-}
-
-const MetricCard: React.FC<MetricCardProps> = ({ label, value, icon, tone = 'slate' }) => {
-  const toneMap = {
-    amber: { num: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-100 text-amber-600 ring-amber-100 dark:bg-amber-950/40 dark:text-amber-400 dark:ring-amber-900/30' },
-    emerald: { num: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-100 text-emerald-600 ring-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:ring-emerald-900/30' },
-    violet: { num: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-100 text-violet-600 ring-violet-100 dark:bg-violet-950/40 dark:text-violet-400 dark:ring-violet-900/30' },
-    slate: { num: 'text-foreground', bg: 'bg-muted text-muted-foreground ring-border/50' },
-  };
-  const t = toneMap[tone];
-  return (
-    <div className="flex items-center justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-none">
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
-        <p className={`mt-2 font-mono text-[28px] font-bold leading-none tracking-tight ${t.num}`}>{value}</p>
-      </div>
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-4 ${t.bg}`}>
-        {icon}
-      </span>
-    </div>
-  );
-};
-
-// ─── Main BorrowingModule ─────────────────────────────────────────────────────
 
 export const BorrowingModule: React.FC = () => {
   const { user, role, isAdmin, isLabAssistant } = useAuth();
@@ -92,8 +59,10 @@ export const BorrowingModule: React.FC = () => {
   const [issueRequest, setIssueRequest]             = useState<BorrowRequestWithDetails | null>(null);
   const [returnRequest, setReturnRequest]           = useState<BorrowRequestWithDetails | null>(null);
 
+  const latestLoad = useRef(0);
   const loadRequests = useCallback(async () => {
     if (!user?.id) return;
+    const loadId = ++latestLoad.current;
     setIsLoading(true);
     setQueryError(null);
     try {
@@ -103,13 +72,14 @@ export const BorrowingModule: React.FC = () => {
         page:     currentPage,
         pageSize: 15,
       });
-      setResult(data);
+      if (loadId === latestLoad.current) setResult(data);
     } catch (err: unknown) {
+      if (loadId !== latestLoad.current) return;
       const msg = errorMessage(err, 'Failed to load requests.');
       setQueryError(msg);
       toast.error('Query Failed', { description: msg });
     } finally {
-      setIsLoading(false);
+      if (loadId === latestLoad.current) setIsLoading(false);
     }
   }, [user?.id, isStaff, statusFilter, currentPage]);
 
@@ -144,18 +114,12 @@ export const BorrowingModule: React.FC = () => {
     }
   };
 
-  // Compute quick metrics from current page of results
-  // (not global — just shows counts of what's loaded)
-  const allData = result.data;
-  const pendingCount   = allData.filter((r) => r.status === 'pending').length;
-  const approvedCount  = allData.filter((r) => r.status === 'approved').length;
-  const issuedCount    = allData.filter((r) => r.status === 'issued' || r.status === 'partially_returned').length;
-
   const statusOptions: Array<{ value: BorrowRequestStatusFilter; label: string }> = [
     { value: 'all',               label: 'All Statuses'       },
     { value: 'pending',           label: 'Pending Review'      },
     { value: 'approved',          label: 'Approved'            },
-    { value: 'issued',            label: 'Issued / On Loan'    },
+    { value: 'on_loan',           label: 'On Loan'             },
+    { value: 'issued',            label: 'Issued'              },
     { value: 'fulfilled', label: 'Fulfilled' },
     { value: 'partially_returned',label: 'Partially Returned'  },
     { value: 'returned',          label: 'Returned'            },
@@ -179,19 +143,19 @@ export const BorrowingModule: React.FC = () => {
 
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            size="sm"
+            size="action"
             onClick={handleRefresh}
             disabled={isLoading}
-            className="h-9 gap-1.5 rounded-full text-xs"
+            className="rounded-lg"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
           {!isStaff && (
-            <Button size="sm" onClick={() => setNewRequestOpen(true)} className="order-first h-9 gap-1.5 rounded-full px-4 text-xs font-semibold">
+            <Button size="action" onClick={() => setNewRequestOpen(true)} className="order-first rounded-lg">
               <Plus className="h-3.5 w-3.5" />
               New Request
             </Button>
@@ -201,59 +165,34 @@ export const BorrowingModule: React.FC = () => {
 
       {role === 'faculty' && user && (
         <div className="space-y-3">
-          <Button variant="outline" aria-expanded={showQueue} onClick={() => setShowQueue(!showQueue)}>
+          <Button size="action" aria-expanded={showQueue} onClick={() => setShowQueue(!showQueue)}>
             {showQueue ? 'Hide student requests' : 'Student requests'}
           </Button>
           {showQueue && <FacultyRequestQueue userId={user.id} />}
         </div>
       )}
 
-      {/* Staff metrics strip */}
-      {isStaff && (
-        <div className="grid grid-cols-3 gap-3">
-          <MetricCard
-            label="Pending Review"
-            value={pendingCount}
-            icon={<Clock className="h-[18px] w-[18px]" />}
-            tone={pendingCount > 0 ? 'amber' : 'slate'}
-          />
-          <MetricCard
-            label="Approved — Awaiting Pickup"
-            value={approvedCount}
-            icon={<CheckCircle2 className="h-[18px] w-[18px]" />}
-            tone={approvedCount > 0 ? 'emerald' : 'slate'}
-          />
-          <MetricCard
-            label="Currently On Loan"
-            value={issuedCount}
-            icon={<Archive className="h-[18px] w-[18px]" />}
-            tone={issuedCount > 0 ? 'violet' : 'slate'}
-          />
-        </div>
-      )}
-
       {/* Staff: tab-based view with quick filters; Student: single list */}
       {isStaff ? (
         <Tabs
-          defaultValue="pending"
+          value={statusFilter}
           onValueChange={(val) => {
             setStatusFilter(val as BorrowRequestStatusFilter);
             setCurrentPage(1);
           }}
         >
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-            <TabsList>
-              <TabsTrigger value="pending" className="text-xs">
-                Pending
-                {pendingCount > 0 && (
-                  <Badge className="ml-1.5 h-4 px-1.5 text-[10px] bg-amber-500/20 text-amber-600 dark:text-amber-400 border-none">
-                    {pendingCount}
-                  </Badge>
-                )}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:flex sm:w-auto">
+              <TabsTrigger value="all" className="min-h-11 gap-2">All</TabsTrigger>
+              <TabsTrigger value="pending" className="min-h-11 gap-2">
+                <Clock className="h-4 w-4" /> Pending
               </TabsTrigger>
-              <TabsTrigger value="approved" className="text-xs">Approved</TabsTrigger>
-              <TabsTrigger value="issued"   className="text-xs">On Loan</TabsTrigger>
-              <TabsTrigger value="all"      className="text-xs">All</TabsTrigger>
+              <TabsTrigger value="approved" className="min-h-11 gap-2">
+                <CheckCircle2 className="h-4 w-4" /> Approved
+              </TabsTrigger>
+              <TabsTrigger value="on_loan" className="min-h-11 gap-2">
+                <Archive className="h-4 w-4" /> On Loan
+              </TabsTrigger>
             </TabsList>
 
             <Select
@@ -263,12 +202,12 @@ export const BorrowingModule: React.FC = () => {
                 setCurrentPage(1);
               }}
             >
-              <SelectTrigger aria-label="Filter requests by status" className="w-[180px] h-8 text-xs">
+              <SelectTrigger aria-label="Filter requests by status" className="w-full sm:w-[190px] h-11 text-sm">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
                 {statusOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                  <SelectItem key={opt.value} value={opt.value} className="min-h-10 text-sm">
                     {opt.label}
                   </SelectItem>
                 ))}
@@ -313,12 +252,12 @@ export const BorrowingModule: React.FC = () => {
                 setCurrentPage(1);
               }}
             >
-              <SelectTrigger className="w-[180px] h-8 text-xs">
+              <SelectTrigger aria-label="Filter my requests by status" className="w-full sm:w-[190px] h-11 text-sm">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
                 {statusOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                  <SelectItem key={opt.value} value={opt.value} className="min-h-10 text-sm">
                     {opt.label}
                   </SelectItem>
                 ))}
@@ -437,7 +376,7 @@ const RequestListContent: React.FC<RequestListContentProps> = ({
           <AlertTriangle className="h-8 w-8 text-destructive mx-auto" />
           <h3 className="text-sm font-semibold text-foreground">Query Error</h3>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">{queryError}</p>
-          <Button size="sm" variant="outline" onClick={onRetry}>Try Again</Button>
+          <Button size="action" variant="outline" onClick={onRetry}>Try Again</Button>
         </CardContent>
       </Card>
     );
@@ -477,26 +416,16 @@ const RequestListContent: React.FC<RequestListContentProps> = ({
         </Card>
       )}
 
-      {/* Loading skeleton for initial load */}
-      {isLoading && requests.length === 0 && (
-        <div className="space-y-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-md" />
-          ))}
-        </div>
-      )}
-
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap gap-2 items-center justify-between pt-2 text-sm text-muted-foreground">
           <span>
             Page {currentPage} of {totalPages} — {totalCount} total
           </span>
           <div className="flex gap-1.5">
             <Button
               variant="outline"
-              size="sm"
-              className="h-8 text-xs"
+              size="action"
               disabled={currentPage <= 1}
               onClick={() => onPageChange(currentPage - 1)}
             >
@@ -504,8 +433,7 @@ const RequestListContent: React.FC<RequestListContentProps> = ({
             </Button>
             <Button
               variant="outline"
-              size="sm"
-              className="h-8 text-xs"
+              size="action"
               disabled={currentPage >= totalPages}
               onClick={() => onPageChange(currentPage + 1)}
             >

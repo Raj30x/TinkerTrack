@@ -444,7 +444,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                       ) : catalogError ? (
                         <div className="px-4 py-3 text-xs" role="alert">
                           {catalogError}
-                          <Button type="button" variant="ghost" size="sm" onClick={() => setSearchAttempt(n => n + 1)}>Retry</Button>
+                          <Button type="button" variant="ghost" size="action" onClick={() => setSearchAttempt(n => n + 1)}>Retry</Button>
                         </div>
                       ) : filteredComponents.length === 0 ? (
                         <div className="px-4 py-3 text-xs text-muted-foreground">
@@ -739,7 +739,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            size="action"
             onClick={step === 0 ? () => onOpenChange(false) : goBack}
             disabled={isSubmitting}
           >
@@ -757,7 +757,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
             {step < 2 ? (
               <Button
                 type="button"
-                size="sm"
+                size="action"
                 onClick={goNext}
                 disabled={step === 0 && fields.length === 0}
                 className="gap-1.5"
@@ -767,7 +767,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
             ) : (
               <Button
                 type="button"
-                size="sm"
+                size="action"
                 disabled={isSubmitting}
                 onClick={handleSubmit(onSubmit)}
                 className="gap-1.5"

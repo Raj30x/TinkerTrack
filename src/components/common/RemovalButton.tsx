@@ -39,10 +39,10 @@ export function RemovalButton({ action, subject, description, onConfirm, onSucce
 
   return (
     <>
-      <Button variant="ghost" size="icon" title={action} aria-label={label}
-        className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+      <Button variant="ghost" size="action" title={action} aria-label={label}
+        className="shrink-0 text-red-700 dark:text-red-400 hover:bg-destructive/10 hover:text-red-800 dark:hover:text-red-300"
         onClick={() => { setError(''); setOpen(true); }}>
-        <Trash2 className="h-4 w-4" />
+        <Trash2 className="h-4 w-4" /> {action === 'Delete user' ? 'Delete' : 'Remove'}
       </Button>
       <Dialog open={open} onOpenChange={next => { if (!busy) setOpen(next); }}>
         <DialogContent className="max-w-md">
@@ -52,8 +52,8 @@ export function RemovalButton({ action, subject, description, onConfirm, onSucce
           </DialogHeader>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>
-            <Button variant="destructive" disabled={busy} onClick={confirm}>
+            <Button size="action" variant="outline" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>
+            <Button size="action" variant="destructive" disabled={busy} onClick={confirm}>
               {busy ? 'Working…' : action}
             </Button>
           </DialogFooter>

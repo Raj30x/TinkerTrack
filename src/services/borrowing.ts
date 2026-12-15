@@ -106,7 +106,9 @@ export const borrowingService = {
       .select(REQUEST_SELECT, { count: 'exact' });
 
     // Status filter
-    if (params.statusFilter && params.statusFilter !== 'all') {
+    if (params.statusFilter === 'on_loan') {
+      query = query.in('status', ['issued', 'partially_returned']);
+    } else if (params.statusFilter && params.statusFilter !== 'all') {
       query = query.eq('status', params.statusFilter);
     }
 

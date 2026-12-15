@@ -236,19 +236,19 @@ export const ComponentCatalog: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             onClick={handleRefresh}
             disabled={isLoading}
-            className="h-9 gap-1.5 rounded-full text-xs"
+            className="min-h-11 gap-2 rounded-lg text-sm px-3"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden />
             {isLoading ? 'Updating…' : 'Refresh'}
           </Button>
 
           {canManage && (
-            <Button onClick={handleOpenCreate} className="h-9 gap-1.5 rounded-full text-xs font-semibold">
+            <Button onClick={handleOpenCreate} className="min-h-11 gap-2 rounded-lg text-sm px-3 font-semibold">
               <Plus className="h-3.5 w-3.5" aria-hidden />
               Add Component
             </Button>

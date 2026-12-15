@@ -158,11 +158,11 @@ export const ReturnDialog: React.FC<ReturnDialogProps> = ({
         </div>
 
         <Tabs defaultValue="full" className="w-full">
-          <TabsList className="w-full">
-            <TabsTrigger value="full" className="flex-1 text-xs">
+          <TabsList className="h-auto w-full">
+            <TabsTrigger value="full" className="flex-1 min-h-11 px-1 text-sm">
               Full Return
             </TabsTrigger>
-            <TabsTrigger value="partial" className="flex-1 text-xs">
+            <TabsTrigger value="partial" className="flex-1 min-h-11 px-1 text-sm">
               Partial Return
             </TabsTrigger>
           </TabsList>
@@ -190,7 +190,7 @@ export const ReturnDialog: React.FC<ReturnDialogProps> = ({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="action"
                   disabled={isSubmitting}
                   onClick={() => onOpenChange(false)}
                 >
@@ -198,8 +198,8 @@ export const ReturnDialog: React.FC<ReturnDialogProps> = ({
                 </Button>
                 <Button
                   type="submit"
-                  size="sm"
-                  className="bg-amber-600 hover:bg-amber-700 text-white"
+                  size="action"
+                  className="bg-amber-700 hover:bg-amber-800 text-white"
                   disabled={isSubmitting || outstandingItems.length === 0}
                 >
                   {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -293,7 +293,7 @@ export const ReturnDialog: React.FC<ReturnDialogProps> = ({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="action"
                   disabled={isSubmitting}
                   onClick={() => onOpenChange(false)}
                 >
@@ -301,8 +301,8 @@ export const ReturnDialog: React.FC<ReturnDialogProps> = ({
                 </Button>
                 <Button
                   type="submit"
-                  size="sm"
-                  className="bg-amber-600 hover:bg-amber-700 text-white"
+                  size="action"
+                  className="bg-amber-700 hover:bg-amber-800 text-white"
                   disabled={isSubmitting || !partialItemId}
                 >
                   {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

@@ -671,6 +671,24 @@ describe('Phase 6 — BorrowRequestTable Role-Based Rendering', () => {
     expect(screen.getByTitle('Record Return')).toBeInTheDocument();
   });
 
+  it('keeps primary actions visibly labelled and routes a partial return to the correct request', async () => {
+    const user = userEvent.setup();
+    const onReturn = vi.fn();
+    const partial = makeRequest({ id: 'partial', status: 'partially_returned' });
+    render(
+      <BorrowRequestTable requests={[...requests, partial]} isLoading={false} isStaffView
+        onViewDetail={vi.fn()} onApprove={vi.fn()} onIssue={vi.fn()} onReturn={onReturn} />
+    );
+    for (const label of ['Approve', 'Issue items', 'Record return']) {
+      const button = screen.getByRole('button', { name: label });
+      expect(button).toHaveTextContent(label);
+      expect(button.querySelector('.sr-only')).toBeNull();
+      expect(button).toHaveClass('min-h-11');
+    }
+    await user.click(screen.getByRole('button', { name: 'Record return' }));
+    expect(onReturn).toHaveBeenCalledWith(partial);
+  });
+
   it('shows Cancel action in student view for pending requests', () => {
     render(
       <BorrowRequestTable

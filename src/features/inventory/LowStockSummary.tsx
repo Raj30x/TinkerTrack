@@ -73,7 +73,7 @@ export const LowStockSummary: React.FC<LowStockSummaryProps> = ({
 
         <Button
           type="button"
-          size="sm"
+          size="action"
           variant={isFilterActive ? 'default' : 'outline'}
           className="text-xs h-8 shrink-0 w-full sm:w-auto"
           onClick={onToggleFilter}

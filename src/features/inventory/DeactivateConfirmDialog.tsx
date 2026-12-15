@@ -95,7 +95,7 @@ export const DeactivateConfirmDialog: React.FC<DeactivateConfirmDialogProps> = (
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="action"
             disabled={isSubmitting}
             onClick={() => onOpenChange(false)}
           >
@@ -104,7 +104,7 @@ export const DeactivateConfirmDialog: React.FC<DeactivateConfirmDialogProps> = (
           <Button
             type="button"
             variant={willDeactivate ? 'destructive' : 'default'}
-            size="sm"
+            size="action"
             disabled={isSubmitting}
             onClick={handleToggle}
           >

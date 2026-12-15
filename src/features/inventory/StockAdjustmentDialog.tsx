@@ -280,7 +280,7 @@ export const StockAdjustmentDialog: React.FC<StockAdjustmentDialogProps> = ({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="action"
               disabled={isSubmitting}
               onClick={() => onOpenChange(false)}
             >
@@ -288,7 +288,7 @@ export const StockAdjustmentDialog: React.FC<StockAdjustmentDialogProps> = ({
             </Button>
             <Button
               type="submit"
-              size="sm"
+              size="action"
               variant={delta < 0 ? 'destructive' : 'default'}
               disabled={isSubmitting || hasInvariantViolation || delta === 0}
             >

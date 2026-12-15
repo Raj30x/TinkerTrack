@@ -15,12 +15,12 @@ const STATUS_CONFIG: Record<
   pending: {
     label: 'Pending',
     className:
-      'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
+      'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20',
   },
   approved: {
     label: 'Approved',
     className:
-      'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+      'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
   },
   fulfilled: { label: 'Fulfilled', className: 'bg-muted text-foreground' },
   issued: {
@@ -31,7 +31,7 @@ const STATUS_CONFIG: Record<
   partially_returned: {
     label: 'Partial Return',
     className:
-      'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+      'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20',
   },
   returned: {
     label: 'Returned',
@@ -46,7 +46,7 @@ const STATUS_CONFIG: Record<
   cancelled: {
     label: 'Cancelled',
     className:
-      'bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border-zinc-500/20',
+      'bg-zinc-500/10 text-zinc-700 dark:text-zinc-400 border-zinc-500/20',
   },
 };
 
@@ -63,7 +63,7 @@ export const RequestStatusBadge: React.FC<RequestStatusBadgeProps> = ({
   if (overdue && (status === 'approved' || status === 'issued' || status === 'partially_returned')) {
     return (
       <Badge
-        className={`bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30 text-[11px] font-semibold ${className}`}
+        className={`bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30 text-xs font-semibold ${className}`}
       >
         Overdue
       </Badge>
@@ -71,7 +71,7 @@ export const RequestStatusBadge: React.FC<RequestStatusBadgeProps> = ({
   }
 
   return (
-    <Badge className={`${config.className} text-[11px] font-medium ${className}`}>
+    <Badge className={`${config.className} text-xs font-medium ${className}`}>
       {config.label}
     </Badge>
   );

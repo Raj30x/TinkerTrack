@@ -173,10 +173,10 @@ export const ApproveRejectDialog: React.FC<ApproveRejectDialogProps> = ({
               />
             </div>
             <DialogFooter className="pt-2 border-t border-border flex items-center justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" size="action" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" disabled={isSubmitting}>
+              <Button type="submit" size="action" className="bg-emerald-700 hover:bg-emerald-800 text-white" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Confirm Approval
               </Button>
@@ -201,10 +201,10 @@ export const ApproveRejectDialog: React.FC<ApproveRejectDialogProps> = ({
               )}
             </div>
             <DialogFooter className="pt-2 border-t border-border flex items-center justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" size="action" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" variant="destructive" disabled={isSubmitting}>
+              <Button type="submit" size="action" variant="destructive" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Confirm Rejection
               </Button>

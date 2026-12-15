@@ -64,6 +64,7 @@ export interface BorrowRequestWithDetails extends BorrowRequestRow {
 // ─── Filter / Query Params ────────────────────────────────────────────────────
 
 export type BorrowRequestStatusFilter =
+  | 'on_loan'
   | 'all'
   | 'pending'
   | 'approved'

@@ -54,7 +54,7 @@ export function ReorderList({ refresh, onReceive }: {
         <option value="all">All low-stock and tracked items</option>
         {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
-      <Button variant="outline" size="sm" onClick={() => setRevision(value => value + 1)}>Refresh list</Button>
+      <Button variant="outline" size="action" onClick={() => setRevision(value => value + 1)}>Refresh list</Button>
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!result && !error && <p role="status">Loading reorders…</p>}
@@ -69,16 +69,16 @@ export function ReorderList({ refresh, onReceive }: {
           </div>
           <span>{status ? labels[status] : 'Low stock'}</span>
           {(status === 'ordered' || status === 'to_order' || canQueue) &&
-            <Button size="sm" disabled={busy} variant="outline" onClick={() => void advance(component)}>
+            <Button size="action" disabled={busy} variant="outline" onClick={() => void advance(component)}>
               {status === 'ordered' ? 'Receive stock' : status === 'to_order' ? 'Mark ordered' : 'Add to order list'}
             </Button>}
         </li>;
       })}
     </ul>
     {result && result.pages > 1 && <div className="flex items-center gap-3 text-xs">
-      <Button size="sm" variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Previous</Button>
+      <Button size="action" variant="outline" disabled={!page} onClick={() => setPage(page - 1)}>Previous</Button>
       {page + 1} / {result.pages}
-      <Button size="sm" variant="outline" disabled={page + 1 >= result.pages} onClick={() => setPage(page + 1)}>Next</Button>
+      <Button size="action" variant="outline" disabled={page + 1 >= result.pages} onClick={() => setPage(page + 1)}>Next</Button>
     </div>}
   </div>;
 }

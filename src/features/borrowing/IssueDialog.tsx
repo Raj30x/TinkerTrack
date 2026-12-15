@@ -143,7 +143,7 @@ export const IssueDialog: React.FC<IssueDialogProps> = ({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="action"
               disabled={isSubmitting}
               onClick={() => onOpenChange(false)}
             >
@@ -151,7 +151,7 @@ export const IssueDialog: React.FC<IssueDialogProps> = ({
             </Button>
             <Button
               type="submit"
-              size="sm"
+              size="action"
               className="bg-violet-600 hover:bg-violet-700 text-white"
               disabled={isSubmitting}
             >

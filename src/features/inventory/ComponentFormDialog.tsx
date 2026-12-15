@@ -434,13 +434,13 @@ export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="action"
               disabled={isSubmitting}
               onClick={() => onOpenChange(false)}
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" disabled={isSubmitting}>
+            <Button type="submit" size="action" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isEditMode ? 'Save Changes' : 'Create Component'}
             </Button>

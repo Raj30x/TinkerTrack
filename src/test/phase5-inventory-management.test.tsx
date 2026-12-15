@@ -512,10 +512,10 @@ describe('Phase 5 — ComponentCatalog Rendering & Filtering', () => {
     // BME280: low stock (4 <= threshold 8)
     expect(screen.getByText('Low Stock')).toBeInTheDocument();
     // 10k Resistor: inactive (is_active: false) => Inactive badge
-    expect(within(screen.getByText('10k Ohm Resistor 0805 SMD').closest('tr')!).getByText('Inactive')).toBeInTheDocument();
+    expect(within(screen.getByRole('article', { name: '10k Ohm Resistor 0805 SMD' })).getByText('Inactive')).toBeInTheDocument();
   });
 
-  it('shows physical, reserved, and available stock columns in the table', async () => {
+  it('pairs each component with its physical, reserved, and available stock', async () => {
     render(
       <AuthContext.Provider value={createMockAuthContext('student')}>
         <ComponentCatalog />
@@ -526,12 +526,13 @@ describe('Phase 5 — ComponentCatalog Rendering & Filtering', () => {
       expect(screen.getByText('NE555 Precision Timer IC')).toBeInTheDocument();
     });
 
-    // Column headers — "Available" is a table column header
-    expect(screen.getByText('Physical')).toBeInTheDocument();
-    expect(screen.getByText('Reserved')).toBeInTheDocument();
-    // "Available" appears in both the column header and KPI cards/badges
-    const availableElements = screen.getAllByText('Available');
-    expect(availableElements.length).toBeGreaterThan(0);
+    for (const component of mockComponents) {
+      const row = within(screen.getByRole('article', { name: component.name }));
+      expect(row.getAllByRole('term').map(term => term.textContent)).toEqual(['Physical', 'Reserved', 'Available']);
+      expect(row.getAllByRole('definition').map(value => value.textContent)).toEqual(
+        [component.quantity_on_hand, component.quantity_reserved, component.available_quantity].map(String)
+      );
+    }
   });
 
   it('shows manufacturer and MPN for components that have them', async () => {
@@ -548,7 +549,7 @@ describe('Phase 5 — ComponentCatalog Rendering & Filtering', () => {
     });
   });
 
-  it('shows storage location in the table for each component', async () => {
+  it('shows storage location for each component', async () => {
     render(
       <AuthContext.Provider value={createMockAuthContext('student')}>
         <ComponentCatalog />
@@ -559,8 +560,10 @@ describe('Phase 5 — ComponentCatalog Rendering & Filtering', () => {
       expect(screen.getByText('NE555 Precision Timer IC')).toBeInTheDocument();
     });
 
-    // Storage location column should appear
-    expect(screen.getByText('Storage Location')).toBeInTheDocument();
+    for (const component of mockComponents) {
+      const row = within(screen.getByRole('article', { name: component.name }));
+      expect(row.getByText('Location: ' + component.storage_location)).toBeVisible();
+    }
   });
 
   it('triggers fetchComponents with search param when user types in search field', async () => {
