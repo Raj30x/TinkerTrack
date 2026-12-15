@@ -85,7 +85,7 @@ export const LoginPage: React.FC = () => {
                 />
               </div>
               {errors.email && (
-                <p id="email-error" className="text-xs text-destructive">
+                <p id="email-error" className="text-[11px] text-destructive">
                   {errors.email.message}
                 </p>
               )}
@@ -97,7 +97,7 @@ export const LoginPage: React.FC = () => {
                 <Label htmlFor="password" className="text-xs font-medium">
                   Password
                 </Label>
-                <Link to="/forgot-password" className="text-xs font-medium text-primary hover:underline">
+                <Link to="/forgot-password" className="text-[11px] font-medium text-primary hover:underline">
                   Forgot password?
                 </Link>
               </div>
@@ -124,7 +124,7 @@ export const LoginPage: React.FC = () => {
                 </button>
               </div>
               {errors.password && (
-                <p id="password-error" className="text-xs text-destructive">
+                <p id="password-error" className="text-[11px] text-destructive">
                   {errors.password.message}
                 </p>
               )}

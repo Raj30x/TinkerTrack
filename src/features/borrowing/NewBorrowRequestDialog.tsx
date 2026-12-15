@@ -1,3 +1,4 @@
+import { displayDeadline, loanDay, STUDENT_LOAN_DAYS } from '@/lib/loanDates';
 import React, { useState, useEffect, useRef } from 'react';
 import { errorMessage } from '@/lib/errorMessage';
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -16,7 +17,7 @@ import {
   CheckCircle2,
   Cpu,
 } from 'lucide-react';
-import { borrowRequestSchema, MAX_REQUEST_QUANTITY, type BorrowRequestFormValues } from '@/schemas/borrowing';
+import { makeBorrowRequestSchema, MAX_REQUEST_QUANTITY, type BorrowRequestFormValues } from '@/schemas/borrowing';
 import { borrowingService } from '@/services/borrowing';
 import { inventoryService } from '@/services/inventory';
 import { useAuth } from '@/hooks/useAuth';
@@ -42,13 +43,6 @@ interface NewBorrowRequestDialogProps {
   initialComponent?: ComponentWithRelations;
 }
 
-function tomorrowDateString(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().split('T')[0]!;
-}
-
-// ─── Step indicator ───────────────────────────────────────────────────────────
 const steps = ['Components', 'Details', 'Review'];
 
 function StepBar({ current }: { current: number }) {
@@ -144,7 +138,8 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
   onSuccess,
   initialComponent,
 }) => {
-  const { user, profile } = useAuth();
+  const { user, profile, role } = useAuth();
+  const student = role === 'student';
 
   // Multi-step state
   const [step, setStep] = useState(0); // 0 = Components, 1 = Details, 2 = Review
@@ -174,12 +169,15 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
     trigger,
     formState: { errors },
   } = useForm<BorrowRequestFormValues>({
-    resolver: zodResolver(borrowRequestSchema),
+    resolver: (values, context, options) => {
+      const returnable = values.items.some(item => !getComponent(item.component_id)?.is_consumable);
+      return zodResolver(makeBorrowRequestSchema(student, returnable))(values, context, options);
+    },
     defaultValues: {
       purpose: '',
       project_name: '',
       course_code: '',
-      expected_return_date: tomorrowDateString(),
+      expected_return_date: loanDay(1),
       notes: '',
       items: [],
     },
@@ -225,7 +223,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
         purpose: '',
         project_name: '',
         course_code: '',
-        expected_return_date: tomorrowDateString(),
+        expected_return_date: loanDay(1),
         notes: '',
         items: initialComponent ? [{ component_id: initialComponent.id, quantity_requested: 1 }] : [],
       });
@@ -660,10 +658,17 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                   <Input
                     id="br-date"
                     type="date"
-                    min={tomorrowDateString()}
+                    min={loanDay(1)}
+                    max={student ? loanDay(STUDENT_LOAN_DAYS) : undefined}
+                    aria-describedby={student ? 'loan-limit' : undefined}
                     {...register('expected_return_date')}
                     className="max-w-[200px]"
                   />
+                  {student && (
+                    <p id="loan-limit" className="text-sm text-muted-foreground">
+                      Up to {STUDENT_LOAN_DAYS} days from submission. Latest return: <strong className="text-foreground">{displayDeadline(loanDay(STUDENT_LOAN_DAYS))}</strong>
+                    </p>
+                  )}
                   {errors.expected_return_date && (
                     <p className="text-xs text-destructive">{errors.expected_return_date.message}</p>
                   )}
@@ -725,7 +730,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                     <ReviewRow label="Purpose" value={watch('purpose')} />
                     {watch('project_name') && <ReviewRow label="Project" value={watch('project_name')!} />}
                     {watch('course_code') && <ReviewRow label="Course" value={watch('course_code')!} mono />}
-                    <ReviewRow label="Return by" value={needsReturn ? watch('expected_return_date') : 'No return required'} />
+                    <ReviewRow label="Return by" value={needsReturn ? displayDeadline(watch('expected_return_date')) : 'No return required'} />
                     {watch('notes') && <ReviewRow label="Notes" value={watch('notes')!} />}
                   </div>
                 </div>

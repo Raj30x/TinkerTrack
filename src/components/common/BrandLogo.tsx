@@ -48,7 +48,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
             TinkerTrack
           </p>
           {subtitle && (
-            <p className={cn('text-xs font-medium text-muted-foreground mt-1', subtitleClassName)}>
+            <p className={cn('text-[11px] font-medium text-muted-foreground mt-1', subtitleClassName)}>
               {subtitle}
             </p>
           )}

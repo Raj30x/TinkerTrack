@@ -1,3 +1,4 @@
+import { displayDeadline } from '@/lib/loanDates';
 import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import React from 'react';
 import {
@@ -90,11 +91,7 @@ export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
               <div>
                 <div className="text-muted-foreground font-medium">Return Date</div>
                 <div className={`font-semibold ${overdue ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}>
-                  {returnDate
-                    ? new Date(returnDate).toLocaleDateString(undefined, {
-                        month: 'short', day: 'numeric', year: 'numeric',
-                      })
-                    : '—'}
+                  {displayDeadline(returnDate)}
                 </div>
                 {overdue && (
                   <div className="text-red-500 text-xs font-medium">Overdue</div>

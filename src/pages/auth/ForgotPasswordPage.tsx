@@ -99,7 +99,7 @@ export const ForgotPasswordPage: React.FC = () => {
                       {...register('email')}
                     />
                   </div>
-                  {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+                  {errors.email && <p className="text-[11px] text-destructive">{errors.email.message}</p>}
                 </div>
 
                 <Button type="submit" disabled={isSubmitting} className="h-10 w-full text-sm font-medium">

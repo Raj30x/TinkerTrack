@@ -1,3 +1,4 @@
+import { campusDay, loanDay, STUDENT_LOAN_DAYS } from '@/lib/loanDates';
 import { z } from 'zod';
 
 export const MAX_REQUEST_QUANTITY = 100;
@@ -11,7 +12,7 @@ export const borrowRequestItemSchema = z.object({
     .max(MAX_REQUEST_QUANTITY, 'Cannot request more than 100 units per component'),
 });
 
-export const borrowRequestSchema = z.object({
+export const makeBorrowRequestSchema = (student: boolean, needsReturn = true) => z.object({
   purpose: z
     .string()
     .min(5, 'Purpose must be at least 5 characters')
@@ -19,16 +20,22 @@ export const borrowRequestSchema = z.object({
     .trim(),
   project_name: z.string().max(100, 'Project name too long').trim().optional().nullable(),
   course_code:  z.string().max(20,  'Course code too long').trim().optional().nullable(),
-  expected_return_date: z.string().refine((date) => {
-    const d = new Date(date);
-    return !isNaN(d.getTime()) && d > new Date();
-  }, 'Return date must be in the future'),
+  expected_return_date: z.string().superRefine((value, ctx) => {
+    if (!needsReturn) return;
+    const day = campusDay(value);
+    if (!day || day <= campusDay() || (value.length === 10 && value !== day)) {
+      ctx.addIssue({ code: 'custom', message: 'Return date must be in the future' });
+    } else if (student && day > loanDay(STUDENT_LOAN_DAYS)) {
+      ctx.addIssue({ code: 'custom', message: 'Choose a return date within 14 days of submission.' });
+    }
+  }),
   notes: z.string().max(500, 'Notes cannot exceed 500 characters').trim().optional().nullable(),
   items: z
     .array(borrowRequestItemSchema)
     .min(1, 'At least one component must be selected'),
 });
 
+export const borrowRequestSchema = makeBorrowRequestSchema(true);
 export type BorrowRequestFormValues = z.infer<typeof borrowRequestSchema>;
 
 export const approveRequestSchema = z.object({

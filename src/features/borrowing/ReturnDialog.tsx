@@ -1,3 +1,4 @@
+import { displayDeadline } from '@/lib/loanDates';
 import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -142,6 +143,9 @@ export const ReturnDialog: React.FC<ReturnDialogProps> = ({
             <span className="text-base font-semibold">{request.requester?.full_name ?? 'Unknown requester'}</span>
           </div>
           <SubmittedDate value={request.created_at} />
+          {(request.required_date || request.expected_return_date) && (
+            <p className="text-sm font-semibold">Due {displayDeadline(request.required_date || request.expected_return_date)}</p>
+          )}
           <div className="space-y-1 pt-1 border-t border-border">
             {outstandingItems.map((item) => {
               const outstanding = item.quantity_issued - item.quantity_returned;

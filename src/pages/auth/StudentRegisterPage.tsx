@@ -133,7 +133,7 @@ export const StudentRegisterPage: React.FC = () => {
               <CardTitle className="text-lg font-semibold text-foreground">
                 Register as Student
               </CardTitle>
-              <Badge variant="outline" className="text-xs uppercase font-mono">
+              <Badge variant="outline" className="text-[10px] uppercase font-mono">
                 Student
               </Badge>
             </div>
@@ -147,7 +147,7 @@ export const StudentRegisterPage: React.FC = () => {
               <ShieldCheck className="h-4 w-4 shrink-0 text-primary mt-0.5" />
               <div className="space-y-0.5">
                 <span className="font-semibold text-primary">Account role:</span>
-                <p className="text-xs text-muted-foreground leading-relaxed">
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
                   New accounts are always created as Student accounts. Administrator and assistant roles are assigned by an administrator.
                 </p>
               </div>
@@ -187,7 +187,7 @@ export const StudentRegisterPage: React.FC = () => {
                   />
                 </div>
                 {errors.full_name && (
-                  <p id="name-error" className="text-xs text-destructive">
+                  <p id="name-error" className="text-[11px] text-destructive">
                     {errors.full_name.message}
                   </p>
                 )}
@@ -214,7 +214,7 @@ export const StudentRegisterPage: React.FC = () => {
                   />
                 </div>
                 {errors.email && (
-                  <p id="email-error" className="text-xs text-destructive">
+                  <p id="email-error" className="text-[11px] text-destructive">
                     {errors.email.message}
                   </p>
                 )}
@@ -240,7 +240,7 @@ export const StudentRegisterPage: React.FC = () => {
                     />
                   </div>
                   {errors.student_id && (
-                    <p className="text-xs text-destructive">{errors.student_id.message}</p>
+                    <p className="text-[11px] text-destructive">{errors.student_id.message}</p>
                   )}
                 </div>
 
@@ -262,7 +262,7 @@ export const StudentRegisterPage: React.FC = () => {
                     />
                   </div>
                   {errors.department && (
-                    <p className="text-xs text-destructive">{errors.department.message}</p>
+                    <p className="text-[11px] text-destructive">{errors.department.message}</p>
                   )}
                 </div>
               </div>
@@ -297,13 +297,13 @@ export const StudentRegisterPage: React.FC = () => {
                   </button>
                 </div>
                 {errors.password && (
-                  <p id="password-error" className="text-xs text-destructive">
+                  <p id="password-error" className="text-[11px] text-destructive">
                     {errors.password.message}
                   </p>
                 )}
 
                 {/* Password Strength Checklist */}
-                <div className="mt-2 space-y-1 rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
+                <div className="mt-2 space-y-1 rounded-md bg-muted/50 p-2 text-[11px] text-muted-foreground">
                   <div className="flex items-center gap-1.5">
                     <div className={`h-1.5 w-1.5 rounded-full ${hasMinLength ? 'bg-primary' : 'bg-muted-foreground/40'}`} />
                     <span className={hasMinLength ? 'text-foreground' : ''}>At least 8 characters</span>
@@ -340,7 +340,7 @@ export const StudentRegisterPage: React.FC = () => {
                   />
                 </div>
                 {errors.confirmPassword && (
-                  <p id="confirm-error" className="text-xs text-destructive">
+                  <p id="confirm-error" className="text-[11px] text-destructive">
                     {errors.confirmPassword.message}
                   </p>
                 )}

@@ -1,3 +1,4 @@
+import { campusDay, loanDay } from '@/lib/loanDates';
 /**
  * Borrowing Service — Phase 6
  *
@@ -102,15 +103,51 @@ export const borrowingService = {
     const from     = (page - 1) * pageSize;
     const to       = from + pageSize - 1;
 
-    let query = supabase
-      .from('borrow_requests')
-      .select(REQUEST_SELECT, { count: 'exact' });
+    let query = supabase.from('borrow_requests').select(REQUEST_SELECT, { count: 'exact' });
+    // Page the staff lookup first. Fetch items under the caller's normal row policies.
+    if (params.borrowerSearch !== undefined && !params.userId) {
+      const search = params.borrowerSearch.trim();
+      const lookup = await supabase.rpc('find_borrowers', {
+        p_search: search, p_status: params.statusFilter ?? 'all',
+      }, { count: 'exact' }).range(from, to);
+      if (lookup.error) {
+        // Keep the unfiltered queue usable while the migration is rolling out.
+        if (lookup.error.code !== 'PGRST202') throw lookup.error;
+        if (search) throw new Error('Borrower search needs the student loan migration in Supabase.');
+      } else {
+        const matches = lookup.data as Array<{
+          request_id: string; full_name: string | null; student_or_staff_id: string | null;
+        }>;
+        const count = lookup.count ?? 0;
+        const pagination = { count, page, pageSize, totalPages: Math.ceil(count / pageSize) };
+        if (!matches.length) return { ...pagination, data: [] };
+        const details = await query.in('id', matches.map(match => match.request_id));
+        if (details.error) throw details.error;
+        const rows = (details.data ?? []) as unknown as BorrowRequestWithDetails[];
+        const data = matches.flatMap(match => {
+          const row = rows.find(request => request.id === match.request_id);
+          if (!row) return [];
+          if (!row.requester && match.full_name) {
+            row.requester = { full_name: match.full_name, student_or_staff_id: match.student_or_staff_id };
+          }
+          return [row];
+        });
+        return { ...pagination, data };
+      }
+    }
 
-    // Status filter
-    if (params.statusFilter === 'on_loan') {
+    const status = params.statusFilter;
+    const returns = status === 'on_loan' || status === 'due_today' || status === 'overdue';
+    if (returns) {
       query = query.in('status', ['issued', 'partially_returned']);
-    } else if (params.statusFilter && params.statusFilter !== 'all') {
-      query = query.eq('status', params.statusFilter);
+      const midnight = campusDay() + 'T00:00:00+05:30';
+      if (status === 'overdue') query = query.lt('required_date', midnight);
+      if (status === 'due_today') {
+        query = query.gte('required_date', midnight).lt('required_date', loanDay(1) + 'T00:00:00+05:30');
+      }
+      query = query.order('required_date', { ascending: true });
+    } else if (status && status !== 'all') {
+      query = query.eq('status', status);
     }
 
     // Restrict to a specific user (student self-view)

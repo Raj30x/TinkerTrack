@@ -78,10 +78,10 @@
   .tagline { margin: 18px 0 14px; font-size: clamp(26px, 2.8vw, 40px); line-height: 1.12; font-weight: 500; letter-spacing: -.026em; }
   .lede { color: var(--muted); max-width: 40ch; font-size: 17px; line-height: 1.55; margin: 0 0 24px; }
   .actions { flex-wrap: wrap; }
-  .campus { color: var(--muted); margin: 24px 0 0; font-size: 14px; }
+  .campus { color: var(--muted); margin: 24px 0 0; font-size: 13px; }
   .campus span { margin-inline: 3px; }
   .viewer { margin: 0; overflow: hidden; min-width: 0; border-radius: 18px; color: var(--night-text); background: var(--night); border: 1px solid var(--night-line); box-shadow: 0 26px 64px -36px #1016339c; }
-  .viewer-head, .viewer-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 15px; font-size: 14px; }
+  .viewer-head, .viewer-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 15px; font-size: 12px; }
   .viewer-head { min-height: 45px; border-bottom: 1px solid var(--night-line); }
   .viewer-head span:last-child { font: 400 10px var(--mono); color: var(--night-muted); }
   .stage {
@@ -99,7 +99,7 @@
   #model:active { cursor: grabbing; }
   .viewer-controls { height: 62px; border-top: 1px solid var(--night-line); color: var(--night-muted); }
   .control-set { display: flex; gap: 5px; }
-  .control-set button { padding: 7px 10px; min-width: 36px; min-height: 36px; border: 1px solid #4e5a81; border-radius: 7px; background: #232b49; color: #f4f5ff; font-size: 14px; }
+  .control-set button { padding: 7px 10px; min-width: 36px; min-height: 36px; border: 1px solid #4e5a81; border-radius: 7px; background: #232b49; color: #f4f5ff; font-size: 12px; }
   .control-set button:hover { background: #37436d; }
   .features { padding-block: 48px 67px; border-top: 1px solid var(--line); display: grid; grid-template-columns: .9fr 1fr; gap: 11%; }
   .section-intro h2, .department h2 { font-size: clamp(32px, 4.7vw, 60px); line-height: 1; font-weight: 600; letter-spacing: -.055em; margin: 0 0 14px; text-wrap: balance; }
@@ -150,7 +150,7 @@
     .nav-actions .button { padding-inline: 9px; }
     .eyebrow { letter-spacing: .035em; }
     .hero .actions { gap: 8px; }
-    .hero .button { font-size: 14px; padding-inline: 10px; }
+    .hero .button { font-size: 13px; padding-inline: 10px; }
     .viewer-head, .viewer-controls { padding-inline: 11px; }
     .department-card { grid-template-columns: 1fr; }
     .lab-photo { height: 180px; min-height: 0; }

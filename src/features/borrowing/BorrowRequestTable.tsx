@@ -14,7 +14,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { RequestStatusBadge } from './RequestStatusBadge';
 import { RequestRemoval } from './RequestRemoval';
-import { isBorrowRequestOverdue } from '@/types/borrowing';
+import { campusDay, displayDeadline } from '@/lib/loanDates';
+import { isBorrowRequestOverdue, outstandingUnitCount } from '@/types/borrowing';
 import type { BorrowRequestWithDetails } from '@/types/borrowing';
 
 interface BorrowRequestTableProps {
@@ -61,6 +62,8 @@ export const BorrowRequestTable: React.FC<BorrowRequestTableProps> = ({
         const overdue = isBorrowRequestOverdue(req);
         const date = req.required_date ?? req.expected_return_date;
         const count = req.items?.length ?? 0;
+        const onLoan = req.status === 'issued' || req.status === 'partially_returned';
+        const outstanding = onLoan ? outstandingUnitCount(req) : 0;
         return (
           <article key={req.id} aria-label={req.request_number} className="request-line text-sm">
             <div className="space-y-1">
@@ -77,20 +80,21 @@ export const BorrowRequestTable: React.FC<BorrowRequestTableProps> = ({
               <SubmittedDate value={req.created_at} />
             </div>
             <div>
-              <p className="text-lg font-semibold leading-snug text-foreground" title={req.purpose}>{req.purpose}</p>
+              <p className="text-base font-semibold leading-snug text-foreground" title={req.purpose}>{req.purpose}</p>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground">
-                {count} {count === 1 ? 'item' : 'items'}
+                {onLoan ? (
+                  <span className="font-semibold text-foreground">{outstanding} {outstanding === 1 ? 'unit' : 'units'} outstanding</span>
+                ) : <span>{count} {count === 1 ? 'item' : 'items'}</span>}
                 {req.course_code && <Badge variant="outline">{req.course_code}</Badge>}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <RequestStatusBadge status={req.status} />
               {overdue && <Badge variant="destructive">Overdue</Badge>}
-              {date && <span className="flex items-center gap-1.5 text-muted-foreground">
+              {onLoan && date && campusDay(date) === campusDay() && <Badge variant="warning">Due today</Badge>}
+              {date && <span className="flex w-full items-center gap-1.5 text-[13px] text-muted-foreground">
                 <Calendar className="h-4 w-4 shrink-0" />
-                {req.required_date ? 'Required' : 'Due'} {new Date(date).toLocaleDateString(undefined, {
-                  month: 'short', day: 'numeric', year: 'numeric',
-                })}
+                Due {displayDeadline(date)}
               </span>}
             </div>
             <div className="workflow-actions">

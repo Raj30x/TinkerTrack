@@ -1,3 +1,4 @@
+import { displayDeadline } from '@/lib/loanDates';
 import { useQuery } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -35,7 +36,7 @@ export function ReminderBell({ role, userId }: { role: ReminderRole; userId: str
               {query.data.map(item => <li key={item.id} className="py-3 text-sm">
                 <strong>{item.title}</strong>
                 <p>{item.number}{item.borrower && ` · ${item.borrower}`}</p>
-                <p className="text-muted-foreground">{item.quantity} {item.quantity === 1 ? 'unit' : 'units'} {item.title === 'Ready for pickup' ? 'to collect' : `outstanding · Due ${item.date}`}</p>
+                <p className="text-muted-foreground">{item.quantity} {item.quantity === 1 ? 'unit' : 'units'} {item.title === 'Ready for pickup' ? 'to collect' : `outstanding · Due ${displayDeadline(item.date)}`}</p>
               </li>)}
             </ul>}
       </DialogContent>

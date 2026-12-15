@@ -37,7 +37,7 @@ export function FacultyRequestQueue({ userId }: { userId: string }) {
         {data?.map(request => (
           <li key={request.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
             <div className="min-w-0 basis-48 grow break-words">
-              <p className="text-lg font-semibold">{request.purpose}</p>
+              <p className="text-base font-semibold">{request.purpose}</p>
               <p className="text-base font-semibold">{request.requester_name}</p>
               <p className="font-mono text-xs">{request.request_number}</p>
               <SubmittedDate value={request.created_at} />

@@ -67,7 +67,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
       <div className="relative z-10 w-full max-w-[440px]">
         {children}
         <p
-          className={`mt-6 text-center font-display text-xs font-extrabold tracking-widest ${isDark ? 'text-white' : 'text-slate-900'}`}
+          className={`mt-6 text-center font-display text-[12px] font-extrabold tracking-widest ${isDark ? 'text-white' : 'text-slate-900'}`}
           style={
             isDark
               ? { textShadow: '0 1px 10px rgba(0,0,0,0.55), 0 0 28px rgba(0,0,0,0.35)' }

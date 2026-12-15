@@ -1,3 +1,4 @@
+import { displayDeadline } from '@/lib/loanDates';
 import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -762,7 +763,7 @@ export const ReportsPage: React.FC = () => {
                           <TableCell className="py-2.5 text-xs text-muted-foreground max-w-[200px] truncate" title={r.component_summary}>
                             {r.component_summary}
                           </TableCell>
-                          <TableCell className="py-2.5 text-xs font-mono">{r.expected_return_date ? fmtDate(r.expected_return_date) : '—'}</TableCell>
+                          <TableCell className="py-2.5 text-xs font-mono">{r.expected_return_date ? displayDeadline(r.expected_return_date) : '—'}</TableCell>
                           <TableCell className="py-2.5 text-xs font-mono text-muted-foreground">
                             {r.actual_return_date ? fmtDate(r.actual_return_date) : '—'}
                           </TableCell>

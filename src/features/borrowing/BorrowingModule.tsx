@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   Plus,
+  Search,
   RefreshCw,
   AlertTriangle,
   ClipboardList,
@@ -51,6 +52,17 @@ export const BorrowingModule: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<BorrowRequestStatusFilter>('all');
   const [currentPage, setCurrentPage] = useState(1);
 
+  const [search, setSearch] = useState('');
+  const [borrowerSearch, setBorrowerSearch] = useState('');
+  useEffect(() => {
+    if (search.trim() === borrowerSearch) return;
+    const timer = window.setTimeout(() => {
+      setBorrowerSearch(search.trim());
+      setCurrentPage(1);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [search, borrowerSearch]);
+
   // Dialog state
   const [newRequestOpen, setNewRequestOpen]         = useState(false);
   const [detailRequest, setDetailRequest]           = useState<BorrowRequestWithDetails | null>(null);
@@ -68,6 +80,7 @@ export const BorrowingModule: React.FC = () => {
     try {
       const data = await borrowingService.fetchBorrowRequests({
         statusFilter,
+        borrowerSearch: isStaff ? borrowerSearch : undefined,
         userId:   isStaff ? undefined : user.id,
         page:     currentPage,
         pageSize: 15,
@@ -81,7 +94,7 @@ export const BorrowingModule: React.FC = () => {
     } finally {
       if (loadId === latestLoad.current) setIsLoading(false);
     }
-  }, [user?.id, isStaff, statusFilter, currentPage]);
+  }, [user?.id, isStaff, statusFilter, currentPage, borrowerSearch]);
 
   useEffect(() => {
     loadRequests();
@@ -98,7 +111,8 @@ export const BorrowingModule: React.FC = () => {
   };
 
   const handleMutationSuccess = () => {
-    loadRequests();
+    if (currentPage > 1 && result.data.length === 1) setCurrentPage(currentPage - 1);
+    else loadRequests();
   };
 
   const handleCancelRequest = async (req: BorrowRequestWithDetails) => {
@@ -119,6 +133,8 @@ export const BorrowingModule: React.FC = () => {
     { value: 'pending',           label: 'Pending Review'      },
     { value: 'approved',          label: 'Approved'            },
     { value: 'on_loan',           label: 'On Loan'             },
+    { value: 'due_today',         label: 'Due today'          },
+    { value: 'overdue',           label: 'Overdue'            },
     { value: 'issued',            label: 'Issued'              },
     { value: 'fulfilled', label: 'Fulfilled' },
     { value: 'partially_returned',label: 'Partially Returned'  },
@@ -181,8 +197,20 @@ export const BorrowingModule: React.FC = () => {
             setCurrentPage(1);
           }}
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:flex sm:w-auto">
+          <div className="mb-3 flex flex-wrap items-end gap-2">
+            <label className="min-w-0 flex-[1_1_20rem] text-sm font-semibold" htmlFor="borrower-search">
+              Find a borrower
+              <span className="relative mt-1 block">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden />
+                <input id="borrower-search" type="search" value={search} maxLength={100}
+                  placeholder="Name, ID, full email or request #"
+                  className="h-10 w-full rounded-lg border bg-background pl-9 pr-2 text-sm font-normal focus-visible:ring-2 focus-visible:ring-ring"
+                  onChange={event => setSearch(event.target.value)} />
+              </span>
+            </label>
+          </div>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <TabsList aria-label="Request status" className="hidden h-auto gap-1 sm:flex sm:flex-wrap">
               <TabsTrigger value="all" className="min-h-11 gap-2">All</TabsTrigger>
               <TabsTrigger value="pending" className="min-h-11 gap-2">
                 <Clock className="h-4 w-4" /> Pending
@@ -193,6 +221,8 @@ export const BorrowingModule: React.FC = () => {
               <TabsTrigger value="on_loan" className="min-h-11 gap-2">
                 <Archive className="h-4 w-4" /> On Loan
               </TabsTrigger>
+              <TabsTrigger value="due_today" className="min-h-11">Due today</TabsTrigger>
+              <TabsTrigger value="overdue" className="min-h-11">Overdue</TabsTrigger>
             </TabsList>
 
             <Select
@@ -202,7 +232,7 @@ export const BorrowingModule: React.FC = () => {
                 setCurrentPage(1);
               }}
             >
-              <SelectTrigger aria-label="Filter requests by status" className="w-full sm:w-[190px] h-11 text-sm">
+              <SelectTrigger aria-label="Filter requests by status" className="h-11 w-auto min-w-0 flex-1 sm:ml-auto sm:max-w-[190px] text-sm">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
@@ -213,13 +243,19 @@ export const BorrowingModule: React.FC = () => {
                 ))}
               </SelectContent>
             </Select>
+            <Button variant="outline" className="h-11 px-3" onClick={() => {
+              setSearch('');
+              setBorrowerSearch('');
+              setStatusFilter('all');
+              setCurrentPage(1);
+            }}>Clear filters</Button>
           </div>
 
           {statusOptions.map((opt) => (
             <TabsContent key={opt.value} value={opt.value} className="mt-0">
               <RequestListContent
                 requests={result.data}
-                isLoading={isLoading}
+                isLoading={isLoading || search.trim() !== borrowerSearch}
                 queryError={queryError}
                 isStaffView={true}
                 statusFilter={statusFilter}
@@ -409,7 +445,7 @@ const RequestListContent: React.FC<RequestListContentProps> = ({
             </h3>
             <p className="mt-1.5 max-w-md text-xs text-muted-foreground leading-relaxed">
               {isStaffView || statusFilter !== 'all'
-                ? 'No borrow requests match the current filter. Try selecting a different status.'
+                ? 'Check the spelling or clear the filters to see all requests.'
                 : 'You have no borrow requests yet. Use the New Request button to submit your first hardware loan request.'}
             </p>
           </CardContent>

@@ -4,6 +4,7 @@
  * Canonical types for borrow requests, items, and workflow operations.
  * Derived from database.types.ts Row definitions.
  */
+import { campusDay } from '@/lib/loanDates';
 import type { Database, BorrowStatus } from './database.types';
 
 export type { BorrowStatus };
@@ -57,7 +58,7 @@ export interface BorrowReviewerProfile {
  */
 export interface BorrowRequestWithDetails extends BorrowRequestRow {
   items: BorrowRequestItemWithComponent[];
-  requester: BorrowRequesterProfile | null;
+  requester: BorrowRequesterProfile | Pick<BorrowRequesterProfile, 'full_name' | 'student_or_staff_id'> | null;
   reviewer: BorrowReviewerProfile | null;
 }
 
@@ -65,6 +66,8 @@ export interface BorrowRequestWithDetails extends BorrowRequestRow {
 
 export type BorrowRequestStatusFilter =
   | 'on_loan'
+  | 'due_today'
+  | 'overdue'
   | 'all'
   | 'pending'
   | 'approved'
@@ -77,6 +80,7 @@ export type BorrowRequestStatusFilter =
 
 export interface BorrowRequestFilterParams {
   statusFilter?: BorrowRequestStatusFilter;
+  borrowerSearch?: string;
   userId?: string;         // restrict to a specific user (student own view)
   page?: number;
   pageSize?: number;
@@ -179,7 +183,8 @@ export function isBorrowRequestOverdue(request: BorrowRequestRow): boolean {
   if (!activeStatuses.includes(request.status)) return false;
   const returnDate = request.required_date ?? request.expected_return_date;
   if (!returnDate) return false;
-  return new Date(returnDate) < new Date();
+  const deadline = campusDay(returnDate);
+  return !!deadline && deadline < campusDay();
 }
 
 /** Returns the count of outstanding (un-returned) units across all items */

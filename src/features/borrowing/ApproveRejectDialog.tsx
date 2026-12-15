@@ -1,3 +1,4 @@
+import { displayDeadline } from '@/lib/loanDates';
 import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -132,6 +133,9 @@ export const ApproveRejectDialog: React.FC<ApproveRejectDialogProps> = ({
           </div>
           <p className="break-words text-lg font-semibold text-foreground">{request.purpose}</p>
           <SubmittedDate value={request.created_at} />
+          {(request.required_date || request.expected_return_date) && (
+            <p className="text-sm font-semibold">Due {displayDeadline(request.required_date || request.expected_return_date)}</p>
+          )}
           <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground pt-1 border-t border-border">
             <span>Requester: <span className="text-base font-semibold text-foreground">{request.requester?.full_name ?? '—'}</span></span>
             <span>{request.items?.length ?? 0} component{(request.items?.length ?? 0) === 1 ? '' : 's'}</span>

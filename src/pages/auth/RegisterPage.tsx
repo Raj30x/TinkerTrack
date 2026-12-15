@@ -92,7 +92,7 @@ export const RegisterPage: React.FC = () => {
                   {...register('full_name')}
                 />
               </div>
-              {errors.full_name && <p className="text-xs text-destructive">{errors.full_name.message}</p>}
+              {errors.full_name && <p className="text-[11px] text-destructive">{errors.full_name.message}</p>}
             </div>
 
             {/* Email */}
@@ -112,14 +112,14 @@ export const RegisterPage: React.FC = () => {
                   {...register('email')}
                 />
               </div>
-              {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
+              {errors.email && <p className="text-[11px] text-destructive">{errors.email.message}</p>}
             </div>
 
             {/* ID & Department */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="student_id" className="text-xs font-medium">
-                  Student / Staff ID <span className="text-xs font-normal text-muted-foreground">· optional</span>
+                  Student / Staff ID <span className="text-[10px] font-normal text-muted-foreground">· optional</span>
                 </Label>
                 <div className="relative">
                   <BookOpen className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -133,7 +133,7 @@ export const RegisterPage: React.FC = () => {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="department" className="text-xs font-medium">
-                  Department <span className="text-xs font-normal text-muted-foreground">· optional</span>
+                  Department <span className="text-[10px] font-normal text-muted-foreground">· optional</span>
                 </Label>
                 <div className="relative">
                   <Building className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -174,7 +174,7 @@ export const RegisterPage: React.FC = () => {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              <div id="password-rules" className="grid grid-cols-3 gap-1 pt-1 text-xs">
+              <div id="password-rules" className="grid grid-cols-3 gap-1 pt-1 text-[10px]">
                 <span className={`flex items-center gap-1 ${hasMinLength ? 'font-medium text-emerald-600' : 'text-muted-foreground'}`}>
                   <Check className={`h-3 w-3 ${hasMinLength ? 'opacity-100' : 'opacity-35'}`} /> 8+ chars
                 </span>
@@ -185,7 +185,7 @@ export const RegisterPage: React.FC = () => {
                   <Check className={`h-3 w-3 ${hasNumber ? 'opacity-100' : 'opacity-35'}`} /> 1 number
                 </span>
               </div>
-              {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
+              {errors.password && <p className="text-[11px] text-destructive">{errors.password.message}</p>}
             </div>
 
             {/* Confirm */}
@@ -205,7 +205,7 @@ export const RegisterPage: React.FC = () => {
                   {...register('confirmPassword')}
                 />
               </div>
-              {errors.confirmPassword && <p className="text-xs text-destructive">{errors.confirmPassword.message}</p>}
+              {errors.confirmPassword && <p className="text-[11px] text-destructive">{errors.confirmPassword.message}</p>}
             </div>
 
             <Button type="submit" disabled={isSubmitting} className="h-10 w-full text-sm font-medium">

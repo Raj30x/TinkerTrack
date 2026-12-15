@@ -18,8 +18,8 @@ BEGIN
                                     '72222222-2222-4222-8222-222222222222'::uuid] LOOP
         PERFORM set_config('request.jwt.claim.sub',borrower::text,true);
         draft_id := gen_random_uuid();
-        PERFORM public.submit_borrow_request(draft_id,'Lab project',NULL,NULL,now(),NULL,items);
-        PERFORM public.submit_borrow_request(draft_id,'Lab project',NULL,NULL,now(),NULL,items);
+        PERFORM public.submit_borrow_request(draft_id,'Lab project',NULL,NULL,now()+interval '1 day',NULL,items);
+        PERFORM public.submit_borrow_request(draft_id,'Lab project',NULL,NULL,now()+interval '1 day',NULL,items);
         IF (SELECT count(*) FROM public.borrow_request_items i WHERE i.request_id = draft_id) <> 1 THEN
             RAISE EXCEPTION 'Retry changed the number of items';
         END IF;
@@ -29,7 +29,7 @@ BEGIN
     END LOOP;
     draft_id := gen_random_uuid();
     BEGIN
-        PERFORM public.submit_borrow_request(draft_id,'Invalid part',NULL,NULL,now(),NULL,
+        PERFORM public.submit_borrow_request(draft_id,'Invalid part',NULL,NULL,now()+interval '1 day',NULL,
           items || '[{"component_id":"74444444-4444-4444-8444-444444444444","quantity_requested":1}]'::jsonb);
         RAISE EXCEPTION 'Submission with unknown part was accepted';
     EXCEPTION WHEN foreign_key_violation THEN NULL;

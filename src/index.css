@@ -227,7 +227,7 @@ html:not(.dark) .lab-workspace thead {
   .workflow-head { display: none; }
 }
 @container (min-width: 56rem) {
-  .request-line { grid-template-columns: 1fr 1.25fr 1fr 19rem; }
+  .request-line { grid-template-columns: 1fr 1.15fr 1fr 19rem; }
   .inventory-line { grid-template-columns: 1fr 14rem 22rem; }
   .request-line > :nth-child(3), .workflow-actions { grid-column: auto; }
   .workflow-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -235,7 +235,7 @@ html:not(.dark) .lab-workspace thead {
     display: grid;
     padding-block: 0.75rem;
     background: hsl(var(--muted) / 0.5);
-    font-size: 0.9375rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     border-radius: 0.75rem 0.75rem 0 0;
   }

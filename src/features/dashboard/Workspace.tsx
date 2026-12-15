@@ -1,3 +1,4 @@
+import { deadlineLabel, displayDeadline } from '@/lib/loanDates';
 import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -149,7 +150,7 @@ export function Workspace({ student }: { student: boolean }) {
       do {
         const result = await borrowingService.fetchBorrowRequests({
           page, pageSize: 100, sortOrder: 'desc',
-          ...(staff ? {} : { userId: id }),
+          ...(canManage ? { borrowerSearch: '' } : { userId: id }),
         });
         data.push(...result.data);
         count = result.count;
@@ -199,6 +200,7 @@ export function Workspace({ student }: { student: boolean }) {
       r.request_number,
       r.purpose,
       r.requester?.full_name,
+      r.requester?.student_or_staff_id,
       ...r.items.flatMap((i) => [i.component?.name, i.component?.sku]),
     ];
     return (
@@ -214,7 +216,7 @@ export function Workspace({ student }: { student: boolean }) {
   const deadlines = rows
     .filter((r) => onLoan(r) && (r.expected_return_date || r.required_date))
     .sort((a, b) =>
-      (a.expected_return_date || a.required_date)!.localeCompare((b.expected_return_date || b.required_date)!),
+      (a.required_date || a.expected_return_date)!.localeCompare((b.required_date || b.expected_return_date)!),
     )
     .slice(0, 4);
   const summary = metrics.data;
@@ -388,12 +390,14 @@ export function Workspace({ student }: { student: boolean }) {
                 >
                   <span>
                     <b>{r.purpose || r.project_name}</b>
-                    <small>{r.request_number}</small>
+                    <small>{r.request_number}{staff && r.requester && ' / ' + r.requester.full_name}</small>
                     <SubmittedDate value={r.created_at} />
                   </span>
-                  <strong>
-                    {isBorrowRequestOverdue(r) && 'Overdue · '}
-                    {r.expected_return_date}
+                  <strong className="desk-deadline">
+                    <span className={isBorrowRequestOverdue(r) ? 'text-red-700 dark:text-red-400' : 'text-foreground'}>
+                      {deadlineLabel((r.required_date || r.expected_return_date)!)}
+                    </span>
+                    {displayDeadline(r.required_date || r.expected_return_date)}
                   </strong>
                 </button>
               ))}

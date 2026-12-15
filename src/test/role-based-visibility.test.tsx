@@ -1,3 +1,5 @@
+import { borrowingService } from '@/services/borrowing';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -219,6 +221,20 @@ describe('Role-Based Strict Visibility Across Modules', () => {
       // Staff queue tabs must NOT be present
       expect(screen.queryByRole('tab', { name: /Pending/i })).not.toBeInTheDocument();
       expect(screen.queryByRole('tab', { name: /On Loan/i })).not.toBeInTheDocument();
+    });
+
+    it('searches the return queue and clears both filters', async () => {
+      const user = userEvent.setup();
+      render(<AuthContext.Provider value={createMockAuth('lab_assistant')}><BorrowingModule /></AuthContext.Provider>);
+      await user.click(screen.getByRole('tab', { name: 'On Loan' }));
+      await user.type(screen.getByRole('searchbox', { name: 'Find a borrower' }), 'ECE-123');
+      await waitFor(() => expect(borrowingService.fetchBorrowRequests).toHaveBeenLastCalledWith(
+        expect.objectContaining({ borrowerSearch: 'ECE-123', statusFilter: 'on_loan', page: 1 })
+      ));
+      await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+      await waitFor(() => expect(borrowingService.fetchBorrowRequests).toHaveBeenLastCalledWith(
+        expect.objectContaining({ borrowerSearch: '', statusFilter: 'all', page: 1 })
+      ));
     });
 
     it('staff members see review queue tabs and no student New Request button', async () => {

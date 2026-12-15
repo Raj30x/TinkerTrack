@@ -1,3 +1,4 @@
+import { loanDay } from '@/lib/loanDates';
 /**
  * Phase 6: Borrowing Request & Return Workflow
  * Comprehensive test suite covering:
@@ -295,6 +296,10 @@ describe('Phase 6 — Domain Helper Functions', () => {
     expect(outstandingUnitCount(req)).toBe(0);
   });
 
+  it('keeps loans due today active until campus midnight', () => {
+    expect(isBorrowRequestOverdue(makeRequest({ status: 'issued', required_date: loanDay(0) }))).toBe(false);
+  });
+
   it('isBorrowRequestOverdue returns true for issued requests past due date', () => {
     const pastDate = new Date(Date.now() - 86400000).toISOString(); // yesterday
     const req = makeRequest({ status: 'issued', required_date: pastDate });
@@ -324,7 +329,16 @@ describe('Phase 6 — Domain Helper Functions', () => {
 
 describe('Phase 6 — Zod Schema Validation', () => {
   describe('borrowRequestSchema', () => {
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]!;
+    const tomorrow = loanDay(1);
+
+    it('accepts day 14 and rejects day 15 for students', () => {
+      const draft = {
+        purpose: 'Loan boundary',
+        items: [{ component_id: COMP_ID_1, quantity_requested: 1 }],
+      };
+      expect(borrowRequestSchema.safeParse({ ...draft, expected_return_date: loanDay(14) }).success).toBe(true);
+      expect(borrowRequestSchema.safeParse({ ...draft, expected_return_date: loanDay(15) }).success).toBe(false);
+    });
 
     it('accepts a valid complete request', () => {
       const result = borrowRequestSchema.safeParse({
@@ -637,9 +651,9 @@ describe('Phase 6 — BorrowRequestTable Role-Based Rendering', () => {
       required_date: '2026-12-22',
     });
     render(<BorrowRequestTable requests={[request]} isLoading={false} onViewDetail={vi.fn()} />);
-    expect(screen.getByText(request.purpose)).toHaveClass('text-lg');
+    expect(screen.getByText(request.purpose)).toHaveClass('text-base');
     expect(screen.getByText(/Submitted Tuesday,? 15 Dec 2026/)).toBeVisible();
-    expect(screen.getByText(/Required .*22/)).toBeVisible();
+    expect(screen.getByText(/Due .*22/)).toBeVisible();
   });
 
   it('shows Approve and Reject actions in staff view for pending request', () => {

@@ -8,7 +8,7 @@ export function SubmittedDate({ value }: { value?: string | null }) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
   return (
-    <time dateTime={value} className="block text-xs font-medium text-foreground">
+    <time dateTime={value} className="block text-[13px] leading-5 text-muted-foreground">
       Submitted {campusDate.format(date)}
     </time>
   );
