@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { authService } from '@/services/auth';
+import { RemovalButton } from '@/components/common/RemovalButton';
 import type { Profile, UserRole, AccessRequest } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -262,6 +263,12 @@ export const UsersPage: React.FC = () => {
             <option value="admin">Administrator</option>
           </select>
           {updating && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-label="Saving" />}
+          {isAdmin && !isSelf && !updating && (
+            <RemovalButton action="Delete user" subject={p.email}
+              description="This permanently deletes the sign-in account and profile. Closed loans, stock movements and audit records are retained. This cannot be undone."
+              onConfirm={() => authService.deleteUser(p.id)}
+              onSuccess={refreshAll} />
+          )}
         </div>
         {isSelf && <p className="mt-1 text-xs text-muted-foreground md:text-right">Your own role is locked in.</p>}
       </div>

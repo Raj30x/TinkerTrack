@@ -68,6 +68,23 @@ function extractErrorMessage(err: unknown): string {
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 export const borrowingService = {
+  async removeRequest(id: string): Promise<void> {
+    const { error } = await supabase.rpc('remove_borrow_request', { p_request_id: id });
+    if (error) throw error;
+  },
+
+  async facultyQueue() {
+    const { data, error } = await supabase.rpc('faculty_request_queue');
+    if (error) throw error;
+    return (data ?? []) as Array<{
+      id: string;
+      request_number: string;
+      requester_name: string;
+      purpose: string;
+      status: 'pending' | 'cancelled' | 'rejected';
+    }>;
+  },
+
   /**
    * Fetch paginated borrow requests visible to the current user.
    * Students see only their own; staff see all.
