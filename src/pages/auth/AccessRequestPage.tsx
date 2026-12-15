@@ -93,7 +93,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
               <CardTitle className="text-xl font-bold text-foreground">
                 Access Request Queued
               </CardTitle>
-              <Badge variant="outline" className="mx-auto mt-1 font-mono text-[10px] uppercase">
+              <Badge variant="outline" className="mx-auto mt-1 font-mono text-xs uppercase">
                 Pending Administrator Review
               </Badge>
               <CardDescription className="text-xs mt-2">
@@ -103,7 +103,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
             <CardContent className="space-y-4">
               <div className="rounded-md border border-border bg-muted/40 p-3 text-left text-xs space-y-1">
                 <p className="font-semibold text-foreground">What happens next?</p>
-                <p className="text-muted-foreground text-[11px] leading-relaxed">
+                <p className="text-muted-foreground text-xs leading-relaxed">
                   An administrator will verify your details and set up your account. You will receive updates at <span className="font-mono text-foreground font-semibold">{submittedEmail}</span>.
                 </p>
               </div>
@@ -151,7 +151,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
               <CardTitle className="text-lg font-semibold text-foreground">
                 Request access
               </CardTitle>
-              <Badge variant="secondary" className="text-[10px] uppercase font-mono">
+              <Badge variant="secondary" className="text-xs uppercase font-mono">
                 {roleBadge}
               </Badge>
             </div>
@@ -167,7 +167,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
               <ShieldCheck className="h-4 w-4 shrink-0 text-primary mt-0.5" />
               <div className="space-y-0.5">
                 <span className="font-semibold text-primary">Administrative review required:</span>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   Submitting this request does not grant access automatically. An administrator will review it before your account is set up.
                 </p>
               </div>
@@ -208,7 +208,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
                   />
                 </div>
                 {errors.full_name && (
-                  <p id="name-error" className="text-[11px] text-destructive">{errors.full_name.message}</p>
+                  <p id="name-error" className="text-xs text-destructive">{errors.full_name.message}</p>
                 )}
               </div>
 
@@ -232,7 +232,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
                   />
                 </div>
                 {errors.email && (
-                  <p id="email-error" className="text-[11px] text-destructive">{errors.email.message}</p>
+                  <p id="email-error" className="text-xs text-destructive">{errors.email.message}</p>
                 )}
               </div>
 
@@ -256,7 +256,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
                     />
                   </div>
                   {errors.staff_or_employee_id && (
-                    <p className="text-[11px] text-destructive">{errors.staff_or_employee_id.message}</p>
+                    <p className="text-xs text-destructive">{errors.staff_or_employee_id.message}</p>
                   )}
                 </div>
 
@@ -278,7 +278,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
                     />
                   </div>
                   {errors.department && (
-                    <p className="text-[11px] text-destructive">{errors.department.message}</p>
+                    <p className="text-xs text-destructive">{errors.department.message}</p>
                   )}
                 </div>
               </div>
@@ -304,7 +304,7 @@ export const AccessRequestPage: React.FC<AccessRequestPageProps> = ({ initialRol
                   />
                 </div>
                 {errors.reason && (
-                  <p id="reason-error" className="text-[11px] text-destructive">{errors.reason.message}</p>
+                  <p id="reason-error" className="text-xs text-destructive">{errors.reason.message}</p>
                 )}
               </div>
 

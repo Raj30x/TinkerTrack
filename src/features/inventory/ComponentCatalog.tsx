@@ -263,7 +263,7 @@ export const ComponentCatalog: React.FC = () => {
           <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)]">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Component Types</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Component Types</p>
                 <p className="mt-2 font-mono text-[28px] font-bold leading-none tracking-tight text-foreground">{metrics.totalComponents}</p>
                 <p className="mt-1.5 text-xs text-muted-foreground">{metrics.activeComponents} active</p>
               </div>
@@ -277,7 +277,7 @@ export const ComponentCatalog: React.FC = () => {
           <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)]">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Units in Lab</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Units in Lab</p>
                 <p className="mt-2 font-mono text-[28px] font-bold leading-none tracking-tight text-foreground">{metrics.totalQuantityOnHand.toLocaleString()}</p>
                 <p className="mt-1.5 text-xs text-muted-foreground">Across all bins</p>
               </div>
@@ -291,7 +291,7 @@ export const ComponentCatalog: React.FC = () => {
           <div className="flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-[0_4px_20px_-2px_rgba(25,28,60,0.06),0_1px_3px_rgba(0,0,0,0.04)]">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Ready to Borrow</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Ready to Borrow</p>
                 <p className="mt-2 font-mono text-[28px] font-bold leading-none tracking-tight text-emerald-600 dark:text-emerald-400">{metrics.totalAvailableQuantity.toLocaleString()}</p>
                 <p className="mt-1.5 text-xs text-muted-foreground">{metrics.totalQuantityReserved.toLocaleString()} on loan</p>
               </div>
@@ -315,7 +315,7 @@ export const ComponentCatalog: React.FC = () => {
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">Running Low</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Running Low</p>
                 <p className={`mt-2 font-mono text-[28px] font-bold leading-none tracking-tight ${metrics.lowStockCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}>
                   {metrics.lowStockCount}
                 </p>

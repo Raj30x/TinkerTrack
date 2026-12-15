@@ -1,3 +1,4 @@
+import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -123,15 +124,16 @@ export const ApproveRejectDialog: React.FC<ApproveRejectDialogProps> = ({
 
         {/* Request summary */}
         <div className="p-3 rounded-lg border border-border bg-muted/30 space-y-1.5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-xs font-semibold text-foreground">
               {request.request_number}
             </span>
             <RequestStatusBadge status={request.status} />
           </div>
-          <p className="text-xs text-foreground">{request.purpose}</p>
-          <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground pt-1 border-t border-border">
-            <span>Requester: <span className="font-medium text-foreground">{request.requester?.full_name ?? '—'}</span></span>
+          <p className="break-words text-lg font-semibold text-foreground">{request.purpose}</p>
+          <SubmittedDate value={request.created_at} />
+          <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground pt-1 border-t border-border">
+            <span>Requester: <span className="text-base font-semibold text-foreground">{request.requester?.full_name ?? '—'}</span></span>
             <span>{request.items?.length ?? 0} component{(request.items?.length ?? 0) === 1 ? '' : 's'}</span>
           </div>
 
@@ -143,7 +145,7 @@ export const ApproveRejectDialog: React.FC<ApproveRejectDialogProps> = ({
                 const requested = item.quantity_requested;
                 const insufficient = available < requested;
                 return (
-                  <div key={item.id} className={`flex items-center justify-between text-[11px] ${insufficient ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'}`}>
+                  <div key={item.id} className={`flex items-center justify-between text-xs ${insufficient ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'}`}>
                     <span className="font-mono">{item.component?.sku ?? item.component_id.slice(0, 8)}</span>
                     <span>
                       Requested: <span className="font-semibold">{requested}</span>

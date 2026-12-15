@@ -155,7 +155,7 @@ export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
                   <div className="text-xl font-bold font-mono text-foreground mt-0.5">
                     {component.quantity_on_hand}
                   </div>
-                  <div className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">
+                  <div className="text-xs text-muted-foreground font-medium uppercase mt-0.5">
                     {component.unit_of_measurement || 'pcs'} on hand
                   </div>
                 </CardContent>
@@ -167,7 +167,7 @@ export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
                   <div className="text-xl font-bold font-mono text-amber-600 dark:text-amber-400 mt-0.5">
                     {component.quantity_reserved}
                   </div>
-                  <div className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">
+                  <div className="text-xs text-muted-foreground font-medium uppercase mt-0.5">
                     Active Reservations
                   </div>
                 </CardContent>
@@ -179,7 +179,7 @@ export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
                   <div className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
                     {component.available_quantity}
                   </div>
-                  <div className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">
+                  <div className="text-xs text-muted-foreground font-medium uppercase mt-0.5">
                     Available Now
                   </div>
                 </CardContent>
@@ -191,7 +191,7 @@ export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
                   <div className="text-xl font-bold font-mono text-muted-foreground mt-0.5">
                     {component.min_threshold}
                   </div>
-                  <div className="text-[10px] text-muted-foreground font-medium uppercase mt-0.5">
+                  <div className="text-xs text-muted-foreground font-medium uppercase mt-0.5">
                     Reorder Trigger
                   </div>
                 </CardContent>
@@ -273,7 +273,7 @@ export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
                   <History className="h-3.5 w-3.5" />
                   Recent Transaction Ledger (Audited)
                 </h4>
-                <span className="text-[11px] text-muted-foreground">Last 20 movements</span>
+                <span className="text-xs text-muted-foreground">Last 20 movements</span>
               </div>
 
               {loadingTxns ? (
@@ -301,11 +301,11 @@ export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
                         const isPositive = txn.quantity_delta > 0;
                         return (
                           <TableRow key={txn.id} className="hover:bg-muted/30">
-                            <TableCell className="font-mono text-[11px] py-1.5">
+                            <TableCell className="font-mono text-xs py-1.5">
                               {txn.transaction_number}
                             </TableCell>
                             <TableCell className="py-1.5 capitalize">
-                              <Badge variant="outline" className="text-[10px] py-0">
+                              <Badge variant="outline" className="text-xs py-0">
                                 {txn.transaction_type.replace('_', ' ')}
                               </Badge>
                             </TableCell>
@@ -321,7 +321,7 @@ export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
                             <TableCell className="py-1.5 text-right font-mono text-muted-foreground">
                               {txn.previous_quantity} &rarr; {txn.new_quantity}
                             </TableCell>
-                            <TableCell className="py-1.5 text-muted-foreground text-[11px] whitespace-nowrap">
+                            <TableCell className="py-1.5 text-muted-foreground text-xs whitespace-nowrap">
                               {new Date(txn.created_at).toLocaleDateString(undefined, {
                                 month: 'short',
                                 day: 'numeric',
@@ -340,7 +340,7 @@ export const ComponentDetailDialog: React.FC<ComponentDetailDialogProps> = ({
           )}
 
           {/* Record Metadata */}
-          <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
               Cataloged: {new Date(component.created_at).toLocaleDateString()}

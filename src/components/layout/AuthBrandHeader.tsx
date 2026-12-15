@@ -32,7 +32,7 @@ export const AuthBrandHeader: React.FC<AuthBrandHeaderProps> = ({ subtitle }) =>
         TinkerTrack
       </h1>
       <p
-        className={`font-display text-[11px] font-bold tracking-[0.22em] ${isDark ? 'text-slate-200' : 'text-slate-800'}`}
+        className={`font-display text-xs font-bold tracking-[0.22em] ${isDark ? 'text-slate-200' : 'text-slate-800'}`}
         style={
           isDark
             ? { textShadow: '0 1px 14px rgba(0,0,0,0.6)' }

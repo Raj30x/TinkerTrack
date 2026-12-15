@@ -190,7 +190,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
               <CardTitle className="text-lg font-semibold text-foreground">
                 Sign In to Your Account
               </CardTitle>
-              <Badge variant={config.badgeVariant} className="text-[10px] uppercase font-mono">
+              <Badge variant={config.badgeVariant} className="text-xs uppercase font-mono">
                 {config.badge}
               </Badge>
             </div>
@@ -209,7 +209,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
                   <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
                   <div className="space-y-1">
                     <p className="font-semibold">Wrong portal</p>
-                    <p className="text-[11px] leading-relaxed">
+                    <p className="text-xs leading-relaxed">
                       Your credentials belong to the{' '}
                       <span className="font-mono font-bold capitalize">{mismatchedRole.replace('_', ' ')}</span> portal.
                     </p>
@@ -256,7 +256,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
                   />
                 </div>
                 {errors.email && (
-                  <p id="email-error" className="text-[11px] text-destructive">
+                  <p id="email-error" className="text-xs text-destructive">
                     {errors.email.message}
                   </p>
                 )}
@@ -270,7 +270,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
                   </Label>
                   <Link
                     to="/forgot-password"
-                    className="text-[11px] text-primary hover:underline"
+                    className="text-xs text-primary hover:underline"
                   >
                     Forgot password?
                   </Link>
@@ -300,7 +300,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
                   </button>
                 </div>
                 {errors.password && (
-                  <p id="password-error" className="text-[11px] text-destructive">
+                  <p id="password-error" className="text-xs text-destructive">
                     {errors.password.message}
                   </p>
                 )}
@@ -338,7 +338,7 @@ export const RoleLoginForm: React.FC<RoleLoginFormProps> = ({ targetRole }) => {
 
             {/* Admin Notice */}
             {config.adminNotice && (
-              <div className="mt-5 border-t border-border pt-3 text-center text-[11px] text-muted-foreground">
+              <div className="mt-5 border-t border-border pt-3 text-center text-xs text-muted-foreground">
                 {config.adminNotice}
               </div>
             )}

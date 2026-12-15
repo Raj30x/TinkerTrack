@@ -1,3 +1,4 @@
+import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -135,10 +136,12 @@ export const ReturnDialog: React.FC<ReturnDialogProps> = ({
 
         {/* Request summary */}
         <div className="p-3 rounded-lg border border-border bg-muted/30 space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-mono font-semibold">{request.request_number}</span>
-            <span className="text-muted-foreground">{request.requester?.full_name ?? '—'}</span>
+          <p className="break-words text-lg font-semibold">{request.purpose}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-xs">{request.request_number}</span>
+            <span className="text-base font-semibold">{request.requester?.full_name ?? 'Unknown requester'}</span>
           </div>
+          <SubmittedDate value={request.created_at} />
           <div className="space-y-1 pt-1 border-t border-border">
             {outstandingItems.map((item) => {
               const outstanding = item.quantity_issued - item.quantity_returned;

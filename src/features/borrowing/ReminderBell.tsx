@@ -20,7 +20,7 @@ export function ReminderBell({ role, userId }: { role: ReminderRole; userId: str
         <button type="button" title={title} aria-label={count ? `${title}, ${count} active` : title}
           className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
           <Bell size={18} aria-hidden="true" />
-          {count > 0 && <span aria-hidden="true" className="absolute right-0 top-0 rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{count > 99 ? '99+' : count}</span>}
+          {count > 0 && <span aria-hidden="true" className="absolute right-0 top-0 rounded-full bg-primary px-1 text-[12px] font-bold text-primary-foreground">{count > 99 ? '99+' : count}</span>}
         </button>
       </DialogTrigger>
       <DialogContent className="w-[calc(100%-2rem)] rounded-lg">

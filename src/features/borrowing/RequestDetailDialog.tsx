@@ -1,3 +1,4 @@
+import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import React from 'react';
 import {
   Calendar,
@@ -44,22 +45,20 @@ export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="pb-3 border-b border-border">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground font-semibold">
                 {request.request_number}
               </span>
               <RequestStatusBadge status={request.status} overdue={overdue} />
               {request.course_code && (
-                <Badge variant="outline" className="font-mono text-[10px]">
+                <Badge variant="outline" className="font-mono text-xs">
                   {request.course_code}
                 </Badge>
               )}
             </div>
-            <span className="text-[11px] text-muted-foreground">
-              Submitted {new Date(request.created_at).toLocaleDateString()}
-            </span>
+            <SubmittedDate value={request.created_at} />
           </div>
-          <DialogTitle className="text-lg font-bold tracking-tight text-foreground mt-1">
+          <DialogTitle className="text-xl break-words font-bold tracking-tight text-foreground mt-1">
             {request.purpose}
           </DialogTitle>
           {request.project_name && (
@@ -70,16 +69,16 @@ export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
 
         <div className="space-y-5 pt-2">
           {/* Key info grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm [overflow-wrap:anywhere]">
             <div className="flex items-start gap-2 p-2.5 rounded-lg border border-border bg-card">
               <User className="h-4 w-4 text-primary mt-0.5 shrink-0" />
               <div>
                 <div className="text-muted-foreground font-medium">Requester</div>
-                <div className="font-semibold text-foreground">
+                <div className="text-base font-semibold text-foreground">
                   {request.requester?.full_name ?? '—'}
                 </div>
                 {request.requester?.student_or_staff_id && (
-                  <div className="font-mono text-muted-foreground text-[11px]">
+                  <div className="font-mono text-muted-foreground text-xs">
                     {request.requester.student_or_staff_id}
                   </div>
                 )}
@@ -98,7 +97,7 @@ export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
                     : '—'}
                 </div>
                 {overdue && (
-                  <div className="text-red-500 text-[11px] font-medium">Overdue</div>
+                  <div className="text-red-500 text-xs font-medium">Overdue</div>
                 )}
               </div>
             </div>
@@ -160,7 +159,7 @@ export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
                           <div className="font-mono font-semibold text-foreground">
                             {item.component?.sku ?? item.component_id.slice(0, 8)}
                           </div>
-                          <div className="text-muted-foreground text-[11px] truncate max-w-[160px]">
+                          <div className="text-muted-foreground text-xs truncate max-w-[160px]">
                             {item.component?.name ?? '—'}
                           </div>
                         </td>
@@ -180,7 +179,7 @@ export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
                             {item.quantity_returned}
                           </span>
                           {outstanding > 0 && (
-                            <span className="text-red-500 text-[10px] block">
+                            <span className="text-red-500 text-xs block">
                               {outstanding} due
                             </span>
                           )}
@@ -211,7 +210,7 @@ export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
 
           {/* Reviewer info */}
           {request.reviewer && (
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border">
+            <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border">
               <span className="flex items-center gap-1">
                 <History className="h-3 w-3" />
                 Reviewed by {request.reviewer.full_name}
@@ -229,13 +228,13 @@ export const RequestDetailDialog: React.FC<RequestDetailDialogProps> = ({
           {/* Storage location hint */}
           {(request.items ?? []).some((i) => i.component) && (
             <div className="space-y-1">
-              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                 <MapPin className="h-3 w-3" />
                 Storage Locations
               </h4>
               {(request.items ?? []).map((item) =>
                 item.component ? (
-                  <div key={item.id} className="flex items-center justify-between text-[11px]">
+                  <div key={item.id} className="flex items-center justify-between text-xs">
                     <span className="font-mono text-muted-foreground">{item.component.sku}</span>
                     <span className="text-muted-foreground">
                       {/* Storage location not joined in this query — shown when available */}

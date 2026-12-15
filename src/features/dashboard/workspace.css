@@ -20,7 +20,7 @@
 .desk-dateline {
   justify-content: space-between;
   color: hsl(var(--muted-foreground));
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
 }
 .desk-dateline button {
   padding: 0.45rem 0.7rem;
@@ -54,7 +54,7 @@
   max-width: 37rem;
 }
 .desk-kicker {
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.16em;
@@ -70,7 +70,7 @@
 }
 .desk-intro p {
   max-width: 40ch;
-  font-size: 0.94rem;
+  font-size: 0.9375rem;
   color: hsl(var(--muted-foreground));
   line-height: 1.55;
 }
@@ -81,7 +81,7 @@
 }
 .desk-actions a,
 .desk-actions button {
-  font-size: 0.84rem;
+  font-size: 0.9375rem;
   font-weight: 650;
   min-height: 42px;
 }
@@ -114,7 +114,7 @@
   align-items: center;
   gap: 0.55rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
 }
 .desk-metric + .desk-metric {
   border-left: 1px solid hsl(var(--border));
@@ -157,7 +157,7 @@
 }
 .desk-panel header a {
   margin-left: auto;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: hsl(var(--primary));
   font-weight: 600;
   white-space: nowrap;
@@ -172,7 +172,7 @@
   background: transparent;
   width: 100%;
   min-width: 0;
-  font-size: 0.86rem;
+  font-size: 0.9375rem;
   color: hsl(var(--foreground));
 }
 .desk-filters {
@@ -182,7 +182,7 @@
   margin: 0.8rem 0;
 }
 .desk-filters button {
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   padding: 0.45rem 0.75rem;
   border-radius: 0.5rem;
   color: hsl(var(--muted-foreground));
@@ -201,7 +201,7 @@
   text-align: left;
   padding: 0.8rem 0;
   border-top: 1px solid hsl(var(--border));
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
 }
 .desk-row > span:first-child,
 .desk-row > b:first-child {
@@ -213,7 +213,9 @@
 .desk-row strong {
   font-weight: 600;
 }
+.desk-row b { font-size: 1.0625rem; }
 .desk-row small {
+  font-size: 0.875rem;
   display: block;
   color: hsl(var(--muted-foreground));
   margin-top: 0.2rem;
@@ -223,7 +225,7 @@
 .desk-message,
 .desk-guide {
   color: hsl(var(--muted-foreground));
-  font-size: 0.82rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
 }
 .desk-message {

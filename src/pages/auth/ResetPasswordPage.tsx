@@ -102,7 +102,7 @@ export const ResetPasswordPage: React.FC = () => {
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
-                  {errors.password && <p className="text-[11px] text-destructive">{errors.password.message}</p>}
+                  {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
                 </div>
 
                 <div className="space-y-1.5">
@@ -121,7 +121,7 @@ export const ResetPasswordPage: React.FC = () => {
                       {...register('confirmPassword')}
                     />
                   </div>
-                  {errors.confirmPassword && <p className="text-[11px] text-destructive">{errors.confirmPassword.message}</p>}
+                  {errors.confirmPassword && <p className="text-xs text-destructive">{errors.confirmPassword.message}</p>}
                 </div>
 
                 <Button type="submit" disabled={isSubmitting} className="h-10 w-full text-sm font-medium">

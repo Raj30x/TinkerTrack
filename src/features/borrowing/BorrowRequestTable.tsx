@@ -1,3 +1,4 @@
+import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import React from 'react';
 import {
   Calendar,
@@ -53,7 +54,7 @@ export const BorrowRequestTable: React.FC<BorrowRequestTableProps> = ({
       <div className="request-line workflow-head">
         <span>{isStaffView ? 'Requester' : 'Request'}</span>
         <span>Purpose &amp; items</span>
-        <span>Status &amp; date</span>
+        <span>Status &amp; deadline</span>
         <span className="text-right">Actions</span>
       </div>
       {requests.map(req => {
@@ -65,17 +66,18 @@ export const BorrowRequestTable: React.FC<BorrowRequestTableProps> = ({
             <div className="space-y-1">
               {isStaffView && (
                 <>
-                  <div className="flex items-start gap-1.5 font-semibold">
+                  <div className="flex items-start gap-1.5 text-base font-bold">
                     <User className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                     {req.requester?.full_name ?? 'Unknown requester'}
                   </div>
                   {req.requester?.student_or_staff_id && <p>{req.requester.student_or_staff_id}</p>}
                 </>
               )}
-              <p className="font-mono text-xs font-semibold text-muted-foreground">{req.request_number}</p>
+              <p className="font-mono text-xs font-semibold text-foreground">{req.request_number}</p>
+              <SubmittedDate value={req.created_at} />
             </div>
             <div>
-              <p className="line-clamp-2 font-medium" title={req.purpose}>{req.purpose}</p>
+              <p className="text-lg font-semibold leading-snug text-foreground" title={req.purpose}>{req.purpose}</p>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground">
                 {count} {count === 1 ? 'item' : 'items'}
                 {req.course_code && <Badge variant="outline">{req.course_code}</Badge>}

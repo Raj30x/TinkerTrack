@@ -1,3 +1,4 @@
+import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -357,11 +358,12 @@ export function Workspace({ student }: { student: boolean }) {
                   onClick={() => setSelected(r)}
                 >
                   <span>
-                    <b>{r.project_name || r.purpose || r.request_number}</b>
+                    <b>{r.purpose || r.project_name || r.request_number}</b>
                     <small>
                       {r.request_number}
                       {staff && r.requester && ' · ' + r.requester.full_name}
                     </small>
+                    <SubmittedDate value={r.created_at} />
                   </span>
                   <RequestStatusBadge
                     status={r.status}
@@ -385,8 +387,9 @@ export function Workspace({ student }: { student: boolean }) {
                   onClick={() => setSelected(r)}
                 >
                   <span>
-                    <b>{r.project_name || r.purpose}</b>
+                    <b>{r.purpose || r.project_name}</b>
                     <small>{r.request_number}</small>
+                    <SubmittedDate value={r.created_at} />
                   </span>
                   <strong>
                     {isBorrowRequestOverdue(r) && 'Overdue · '}

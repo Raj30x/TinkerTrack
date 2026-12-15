@@ -1,3 +1,4 @@
+import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import { useQuery } from '@tanstack/react-query';
 import { RemovalButton } from '@/components/common/RemovalButton';
 import { Button } from '@/components/ui/button';
@@ -36,8 +37,10 @@ export function FacultyRequestQueue({ userId }: { userId: string }) {
         {data?.map(request => (
           <li key={request.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
             <div className="min-w-0 basis-48 grow break-words">
-              <strong>{request.request_number}</strong> · {request.requester_name}
-              <p className="text-muted-foreground">{request.purpose}</p>
+              <p className="text-lg font-semibold">{request.purpose}</p>
+              <p className="text-base font-semibold">{request.requester_name}</p>
+              <p className="font-mono text-xs">{request.request_number}</p>
+              <SubmittedDate value={request.created_at} />
             </div>
             <RequestStatusBadge status={request.status} />
             <RequestRemoval request={request} onRemoved={refetch} />

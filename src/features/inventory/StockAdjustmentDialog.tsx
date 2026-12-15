@@ -191,7 +191,7 @@ export const StockAdjustmentDialog: React.FC<StockAdjustmentDialogProps> = ({
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <div>
                 <div className="font-semibold">Database Invariant Violation</div>
-                <div className="text-[11px] mt-0.5">
+                <div className="text-xs mt-0.5">
                   {isNegativeStock
                     ? 'Adjustment results in negative stock, which is prohibited by database check constraint.'
                     : `Physical stock (${targetPhysical}) cannot be lower than currently reserved hardware loans (${currentReserved}).`}

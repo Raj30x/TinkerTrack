@@ -74,7 +74,7 @@ function StepBar({ current }: { current: number }) {
               </div>
               <span
                 className={[
-                  'text-[10px] font-semibold tracking-wide',
+                  'text-xs font-semibold tracking-wide',
                   active ? 'text-primary' : done ? 'text-foreground' : 'text-muted-foreground',
                 ].join(' ')}
               >
@@ -363,7 +363,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
           {/* User chip */}
           {profile && (
             <div className="mt-3 inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-muted/50 border border-border text-xs text-muted-foreground">
-              <div className="w-5 h-5 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-[10px]">
+              <div className="w-5 h-5 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-xs">
                 {profile.full_name?.charAt(0).toUpperCase()}
               </div>
               <span className="font-medium text-foreground">{profile.full_name}</span>
@@ -465,15 +465,15 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2">
                                     <span className="text-xs font-semibold text-foreground truncate">{comp.name}</span>
-                                    <span className="text-[10px] font-mono text-muted-foreground shrink-0">{comp.sku}</span>
+                                    <span className="text-xs font-mono text-muted-foreground shrink-0">{comp.sku}</span>
                                   </div>
                                   <div className="flex items-center gap-2 mt-0.5">
                                     {comp.category && (
-                                      <span className="text-[10px] text-muted-foreground">{comp.category.name}</span>
+                                      <span className="text-xs text-muted-foreground">{comp.category.name}</span>
                                     )}
                                     <span
                                       className={[
-                                        'text-[10px] font-semibold',
+                                        'text-xs font-semibold',
                                         comp.available_quantity > 5
                                           ? 'text-emerald-600 dark:text-emerald-400'
                                           : comp.available_quantity > 0
@@ -546,11 +546,11 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                               </div>
                               <div className="flex items-center gap-2 mt-0.5">
                                 {comp?.sku && (
-                                  <span className="text-[10px] font-mono text-muted-foreground">{comp.sku}</span>
+                                  <span className="text-xs font-mono text-muted-foreground">{comp.sku}</span>
                                 )}
                                 {comp && (
                                   <span className={[
-                                    'text-[10px] font-semibold',
+                                    'text-xs font-semibold',
                                     max > 5 ? 'text-emerald-600 dark:text-emerald-400' :
                                     max > 0 ? 'text-amber-600 dark:text-amber-400' :
                                     'text-destructive',
@@ -559,11 +559,11 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                                   </span>
                                 )}
                                 {comp?.unit_of_measurement && (
-                                  <span className="text-[10px] text-muted-foreground">· {comp.unit_of_measurement}</span>
+                                  <span className="text-xs text-muted-foreground">· {comp.unit_of_measurement}</span>
                                 )}
                               </div>
                               {errors.items?.[index]?.quantity_requested && (
-                                <p className="text-[10px] text-destructive mt-0.5">
+                                <p className="text-xs text-destructive mt-0.5">
                                   {errors.items[index].quantity_requested?.message}
                                 </p>
                               )}
@@ -610,7 +610,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
 
                 {/* Purpose */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="br-purpose" className="text-xs font-semibold">
+                  <Label htmlFor="br-purpose" className="text-base font-semibold">
                     Borrowing Purpose <span className="text-destructive">*</span>
                   </Label>
                   <Textarea
@@ -628,7 +628,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                 {/* Project & Course */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="br-project" className="text-xs font-semibold">Project Name</Label>
+                    <Label htmlFor="br-project" className="text-base font-semibold">Project Name</Label>
                     <Input
                       id="br-project"
                       placeholder="e.g. Autonomous Vehicle Prototype"
@@ -709,7 +709,7 @@ export const NewBorrowRequestDialog: React.FC<NewBorrowRequestDialogProps> = ({
                           <div className="flex-1 min-w-0">
                             <span className="text-xs font-semibold text-foreground">{comp?.name ?? field.component_id}</span>
                             {comp?.sku && (
-                              <span className="ml-2 text-[10px] font-mono text-muted-foreground">{comp.sku}</span>
+                              <span className="ml-2 text-xs font-mono text-muted-foreground">{comp.sku}</span>
                             )}
                           </div>
                           <Badge variant="secondary" className="font-mono text-xs shrink-0">
@@ -788,8 +788,8 @@ export default NewBorrowRequestDialog;
 // ─── Review row helper ────────────────────────────────────────────────────────
 function ReviewRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="flex items-start gap-2 text-xs">
-      <span className="text-muted-foreground w-20 shrink-0">{label}</span>
+    <div className="flex items-start gap-2 text-base [overflow-wrap:anywhere]">
+      <span className="text-muted-foreground w-24 shrink-0">{label}</span>
       <span className={['font-medium text-foreground', mono ? 'font-mono' : ''].join(' ')}>{value}</span>
     </div>
   );

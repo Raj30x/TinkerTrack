@@ -1,3 +1,4 @@
+import { SubmittedDate } from '@/features/borrowing/SubmittedDate';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Download,
@@ -75,7 +76,7 @@ function txTypeBadge(type: TransactionType) {
   };
   const m = map[type] ?? { label: type, cls: 'bg-muted text-foreground border-border' };
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-medium border ${m.cls} font-mono`}>
+    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium border ${m.cls} font-mono`}>
       {m.label}
     </span>
   );
@@ -91,7 +92,7 @@ function auditActionBadge(action: string) {
     : 'bg-muted text-muted-foreground border-border';
 
   return (
-    <span className={`inline-flex rounded px-2 py-0.5 text-[10px] font-medium border ${cls} font-mono uppercase`}>
+    <span className={`inline-flex rounded px-2 py-0.5 text-xs font-medium border ${cls} font-mono uppercase`}>
       {action.replace(/_/g, ' ')}
     </span>
   );
@@ -310,6 +311,7 @@ export const ReportsPage: React.FC = () => {
     const q = borrowSearch.toLowerCase();
     return !q || r.request_number.toLowerCase().includes(q) ||
       r.requester_name.toLowerCase().includes(q) ||
+      r.purpose?.toLowerCase().includes(q) ||
       r.requester_email.toLowerCase().includes(q) ||
       r.component_summary.toLowerCase().includes(q);
   };
@@ -358,7 +360,7 @@ export const ReportsPage: React.FC = () => {
             <TabsTrigger value="low_stock" className="flex items-center gap-1.5 text-xs">
               <AlertTriangle className="h-3.5 w-3.5" /> Low Stock
               {lowStockData.length > 0 && (
-                <Badge variant="destructive" className="ml-1 text-[10px] px-1.5 py-0">
+                <Badge variant="destructive" className="ml-1 text-xs px-1.5 py-0">
                   {lowStockData.length}
                 </Badge>
               )}
@@ -438,7 +440,7 @@ export const ReportsPage: React.FC = () => {
                           <TableCell className="py-2.5 text-xs text-right font-mono">{row.total_reserved.toLocaleString()}</TableCell>
                           <TableCell className="py-2.5 text-xs text-right">
                             {row.low_stock_count > 0 ? (
-                              <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10 text-[10px] font-mono">
+                              <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10 text-xs font-mono">
                                 {row.low_stock_count}
                               </Badge>
                             ) : (
@@ -518,7 +520,7 @@ export const ReportsPage: React.FC = () => {
                     <TableBody>
                       {filteredLowStock.map((r) => (
                         <TableRow key={r.id}>
-                          <TableCell className="py-2.5 font-mono text-[11px] text-muted-foreground">{r.sku}</TableCell>
+                          <TableCell className="py-2.5 font-mono text-xs text-muted-foreground">{r.sku}</TableCell>
                           <TableCell className="py-2.5 text-xs font-medium">{r.name}</TableCell>
                           <TableCell className="py-2.5 text-xs text-muted-foreground">{r.category_name ?? '—'}</TableCell>
                           <TableCell className="py-2.5 text-xs text-right font-mono">
@@ -631,10 +633,10 @@ export const ReportsPage: React.FC = () => {
                     <TableBody>
                       {filteredTx.map((r) => (
                         <TableRow key={r.id}>
-                          <TableCell className="py-2.5 font-mono text-[11px] text-muted-foreground">{r.transaction_number}</TableCell>
+                          <TableCell className="py-2.5 font-mono text-xs text-muted-foreground">{r.transaction_number}</TableCell>
                           <TableCell className="py-2.5 text-xs">
                             <div className="font-medium">{r.component_name}</div>
-                            <div className="text-[10px] text-muted-foreground font-mono">{r.component_sku}</div>
+                            <div className="text-xs text-muted-foreground font-mono">{r.component_sku}</div>
                           </TableCell>
                           <TableCell className="py-2.5">{txTypeBadge(r.transaction_type)}</TableCell>
                           <TableCell className="py-2.5 text-xs text-right font-mono font-semibold">
@@ -734,7 +736,7 @@ export const ReportsPage: React.FC = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="text-xs">Request #</TableHead>
+                        <TableHead className="text-xs">Purpose &amp; request #</TableHead>
                         <TableHead className="text-xs">Requester</TableHead>
                         <TableHead className="text-xs">Status</TableHead>
                         <TableHead className="text-xs">Components</TableHead>
@@ -746,10 +748,13 @@ export const ReportsPage: React.FC = () => {
                     <TableBody>
                       {filteredBorrow.map((r) => (
                         <TableRow key={r.id}>
-                          <TableCell className="py-2.5 font-mono text-[11px] text-muted-foreground">{r.request_number}</TableCell>
+                          <TableCell className="min-w-48 py-2.5">
+                            <p className="text-base font-semibold [overflow-wrap:anywhere]">{r.purpose}</p>
+                            <p className="font-mono text-xs">{r.request_number}</p>
+                          </TableCell>
                           <TableCell className="py-2.5 text-xs">
-                            <div className="font-medium">{r.requester_name}</div>
-                            <div className="text-[10px] text-muted-foreground font-mono">{r.requester_email}</div>
+                            <div className="text-base font-semibold">{r.requester_name}</div>
+                            <div className="text-xs text-muted-foreground font-mono">{r.requester_email}</div>
                           </TableCell>
                           <TableCell className="py-2.5">
                             <StatusBadge status={r.status} type="request" />
@@ -761,7 +766,7 @@ export const ReportsPage: React.FC = () => {
                           <TableCell className="py-2.5 text-xs font-mono text-muted-foreground">
                             {r.actual_return_date ? fmtDate(r.actual_return_date) : '—'}
                           </TableCell>
-                          <TableCell className="py-2.5 text-xs font-mono text-muted-foreground">{fmtDate(r.created_at)}</TableCell>
+                          <TableCell className="min-w-44 py-2.5"><SubmittedDate value={r.created_at} /></TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -855,20 +860,20 @@ export const ReportsPage: React.FC = () => {
                       <TableBody>
                         {filteredAudit.map((r) => (
                           <TableRow key={r.id}>
-                            <TableCell className="py-2.5 text-[11px] font-mono text-muted-foreground whitespace-nowrap">
+                            <TableCell className="py-2.5 text-xs font-mono text-muted-foreground whitespace-nowrap">
                               {fmtDateTime(r.created_at)}
                             </TableCell>
                             <TableCell className="py-2.5">{auditActionBadge(r.action)}</TableCell>
                             <TableCell className="py-2.5 text-xs font-mono text-muted-foreground">{r.table_name}</TableCell>
-                            <TableCell className="py-2.5 font-mono text-[11px] text-muted-foreground max-w-[120px] truncate" title={r.record_id}>
+                            <TableCell className="py-2.5 font-mono text-xs text-muted-foreground max-w-[120px] truncate" title={r.record_id}>
                               {r.record_id.substring(0, 8)}…
                             </TableCell>
                             <TableCell className="py-2.5 text-xs">{r.performed_by_name ?? r.performed_by?.substring(0, 8) ?? '—'}</TableCell>
                             <TableCell className="py-2.5 text-xs text-muted-foreground max-w-[220px]">
                               {r.new_data ? (
                                 <details className="cursor-pointer">
-                                  <summary className="text-[10px] font-mono underline decoration-dotted">View data</summary>
-                                  <pre className="mt-1 text-[10px] bg-muted/40 rounded p-1.5 whitespace-pre-wrap break-all max-h-32 overflow-auto">
+                                  <summary className="text-xs font-mono underline decoration-dotted">View data</summary>
+                                  <pre className="mt-1 text-xs bg-muted/40 rounded p-1.5 whitespace-pre-wrap break-all max-h-32 overflow-auto">
                                     {JSON.stringify(r.new_data, null, 2)}
                                   </pre>
                                 </details>

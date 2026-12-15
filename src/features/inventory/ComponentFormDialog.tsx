@@ -369,7 +369,7 @@ export const ComponentFormDialog: React.FC<ComponentFormDialogProps> = ({
                   className="font-mono max-w-[200px]"
                   {...register('initial_quantity', { valueAsNumber: true })}
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   If set greater than 0, an initial stock receipt ledger entry will be logged automatically.
                 </p>
                 {errors.initial_quantity && (

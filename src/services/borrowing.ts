@@ -80,6 +80,7 @@ export const borrowingService = {
       id: string;
       request_number: string;
       requester_name: string;
+      created_at?: string;
       purpose: string;
       status: 'pending' | 'cancelled' | 'rejected';
     }>;

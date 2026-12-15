@@ -31,7 +31,7 @@ export const LowStockSummary: React.FC<LowStockSummaryProps> = ({
               <div className="text-xs font-semibold text-foreground">
                 Inventory Levels Fully Calibrated
               </div>
-              <div className="text-[11px] text-muted-foreground mt-0.5">
+              <div className="text-xs text-muted-foreground mt-0.5">
                 All cataloged components are currently stocked above their minimum reorder thresholds.
               </div>
             </div>
@@ -56,11 +56,11 @@ export const LowStockSummary: React.FC<LowStockSummaryProps> = ({
               <span className="text-xs font-semibold text-foreground">
                 Replenishment Attention Required
               </span>
-              <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400 font-mono text-[10px]">
+              <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400 font-mono text-xs">
                 {totalNeedingReplenishment} Item{totalNeedingReplenishment === 1 ? '' : 's'}
               </Badge>
             </div>
-            <div className="text-[11px] text-muted-foreground mt-0.5">
+            <div className="text-xs text-muted-foreground mt-0.5">
               <span className="font-semibold text-foreground">{lowStockCount}</span> item{lowStockCount === 1 ? '' : 's'} at or below minimum reorder threshold
               {outOfStockCount > 0 && (
                 <>

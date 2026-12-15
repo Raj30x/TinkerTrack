@@ -630,6 +630,18 @@ describe('Phase 6 — BorrowRequestTable Role-Based Rendering', () => {
     expect(screen.getByText('REQ-2026-00002')).toBeInTheDocument();
   });
 
+  it('shows the full purpose and campus submission day separately from the deadline', () => {
+    const request = makeRequest({
+      purpose: 'Electronics project demonstration',
+      created_at: '2026-12-14T19:30:00Z',
+      required_date: '2026-12-22',
+    });
+    render(<BorrowRequestTable requests={[request]} isLoading={false} onViewDetail={vi.fn()} />);
+    expect(screen.getByText(request.purpose)).toHaveClass('text-lg');
+    expect(screen.getByText(/Submitted Tuesday,? 15 Dec 2026/)).toBeVisible();
+    expect(screen.getByText(/Required .*22/)).toBeVisible();
+  });
+
   it('shows Approve and Reject actions in staff view for pending request', () => {
     render(
       <BorrowRequestTable

@@ -35,7 +35,7 @@ BEGIN
         IF SQLERRM NOT LIKE 'This request is unavailable%' THEN RAISE; END IF;
     END;
     PERFORM set_config('request.jwt.claim.sub','10000000-aaaa-4000-8000-000000000003',true);
-    IF (SELECT count(*) FROM public.faculty_request_queue() WHERE purpose LIKE 'removal %') <> 3 THEN
+    IF (SELECT count(*) FROM public.faculty_request_queue() WHERE purpose LIKE 'removal %' AND created_at IS NOT NULL) <> 3 THEN
         RAISE EXCEPTION 'Incorrect faculty queue';
     END IF;
     BEGIN

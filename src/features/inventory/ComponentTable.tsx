@@ -90,7 +90,7 @@ export const ComponentTable: React.FC<ComponentTableProps> = ({
           <article key={comp.id} aria-label={comp.name} className="inventory-line text-sm">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold">{comp.name}</h3>
+                <h3 className="text-lg font-semibold">{comp.name}</h3>
                 {renderStatusBadge()}
               </div>
               <p className="text-muted-foreground">
