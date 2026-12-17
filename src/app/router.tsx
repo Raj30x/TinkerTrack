@@ -111,12 +111,9 @@ export const routes: RouteObject[] = [
           </ProtectedRoute>
         ),
       },
-      {
-        path: '*',
-        element: <NotFoundPage />,
-      },
     ],
   },
+  { path: '*', element: <NotFoundPage /> },
 ];
 
 export const router = createBrowserRouter(routes);

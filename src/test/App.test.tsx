@@ -73,6 +73,23 @@ describe('TinkerTrack Application Shell', () => {
     vi.clearAllMocks();
   });
 
+  it('shows a public 404 with recovery links for an unknown nested URL', async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({ data: { session: null }, error: null });
+    const router = createMemoryRouter(routes, { initialEntries: ['/missing/board'] });
+    render(<AppProviders><RouterProvider router={router} /></AppProviders>);
+    expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
+    expect(router.state.location.pathname).toBe('/missing/board');
+  });
+
+  it('offers dashboard and inventory links for a signed-in 404', async () => {
+    const router = createMemoryRouter(routes, { initialEntries: ['/missing'] });
+    render(<AppProviders><RouterProvider router={router} /></AppProviders>);
+    expect(await screen.findByRole('link', { name: 'Back to dashboard' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'View inventory' })).toHaveAttribute('href', '/inventory');
+  });
+
   it('renders app branding, navigation, and overview header when authenticated', async () => {
     render(<App />);
 
