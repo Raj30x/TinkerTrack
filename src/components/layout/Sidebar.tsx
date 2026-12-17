@@ -34,7 +34,7 @@ export function Sidebar({
         </span>
         <div>
           <p className="text-lg font-bold tracking-tight">TinkerTrack</p>
-          <p className="text-xs text-muted-foreground">Electronics Inventory</p>
+          <p className="text-xs text-muted-foreground">AICTE IDEA Lab</p>
         </div>
       </div>
       <nav aria-label="Main navigation" className="space-y-1">

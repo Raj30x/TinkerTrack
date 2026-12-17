@@ -338,25 +338,17 @@ export const authService = {
       throw new Error('Supabase client is not configured.');
     }
 
-    const { data, error } = await supabase
-      .from('access_requests')
-      .insert({
-        full_name: values.full_name,
-        email: values.email,
-        requested_role: values.requested_role,
-        department: values.department || null,
-        staff_or_employee_id: values.staff_or_employee_id || null,
-        reason: values.reason,
-        status: 'pending',
-      })
-      .select()
-      .single();
-
-    if (error) {
-      throw error;
-    }
-
-    return data;
+    // Applicants have insert-only access. Returning the row requires admin privileges.
+    const { error } = await supabase.from('access_requests').insert({
+      full_name: values.full_name,
+      email: values.email,
+      requested_role: values.requested_role,
+      department: values.department,
+      staff_or_employee_id: values.staff_or_employee_id,
+      reason: values.reason,
+      status: 'pending',
+    });
+    if (error) throw error;
   },
 
   /**

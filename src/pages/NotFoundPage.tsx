@@ -65,7 +65,7 @@ export function NotFoundPage() {
         </div>
       </main>
       <footer className="mx-auto flex w-full max-w-6xl flex-wrap justify-between gap-2 border-t px-6 py-5 text-xs text-muted-foreground sm:px-10">
-        <span>Electronics and Computer Engineering Lab</span>
+        <span>AICTE IDEA Lab</span>
         <span>Developed by Team R2Duo</span>
       </footer>
     </div>

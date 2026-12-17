@@ -1,8 +1,8 @@
-﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { LoginPage } from '@/pages/auth/LoginPage';
+import { StudentLoginPage } from '@/pages/auth/StudentLoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
@@ -62,13 +62,13 @@ describe('Frontend Authentication Components', () => {
     vi.clearAllMocks();
   });
 
-  describe('LoginPage', () => {
+  describe('StudentLoginPage', () => {
     it('opens the dashboard even when login carries the previous admin destination', () => {
       render(
         <AuthContext.Provider value={createMockAuthContext({ isAuthenticated: true, role: 'student' })}>
           <MemoryRouter initialEntries={[{ pathname: '/login', state: { from: { pathname: '/users' } } }]}>
             <Routes>
-              <Route path="/login" element={<LoginPage />} />
+              <Route path="/login" element={<StudentLoginPage />} />
               <Route path="/" element={<div>Student dashboard</div>} />
               <Route path="/users" element={<div>Admin users</div>} />
             </Routes>
@@ -84,13 +84,13 @@ describe('Frontend Authentication Components', () => {
       render(
         <AuthContext.Provider value={authCtx}>
           <MemoryRouter>
-            <LoginPage />
+            <StudentLoginPage />
           </MemoryRouter>
         </AuthContext.Provider>
       );
 
-      expect(screen.getByText('Welcome back')).toBeInTheDocument();
-      expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
+      expect(screen.getByText('Student Portal')).toBeInTheDocument();
+      expect(screen.getByLabelText(/^email address$/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /show password/i })).toBeInTheDocument();
@@ -103,7 +103,7 @@ describe('Frontend Authentication Components', () => {
       render(
         <AuthContext.Provider value={authCtx}>
           <MemoryRouter>
-            <LoginPage />
+            <StudentLoginPage />
           </MemoryRouter>
         </AuthContext.Provider>
       );
@@ -127,12 +127,12 @@ describe('Frontend Authentication Components', () => {
       render(
         <AuthContext.Provider value={authCtx}>
           <MemoryRouter>
-            <LoginPage />
+            <StudentLoginPage />
           </MemoryRouter>
         </AuthContext.Provider>
       );
 
-      await user.type(screen.getByLabelText(/^email$/i), 'not-an-email');
+      await user.type(screen.getByLabelText(/^email address$/i), 'not-an-email');
       await user.type(screen.getByLabelText(/^password/i), '123456');
       await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
@@ -149,12 +149,12 @@ describe('Frontend Authentication Components', () => {
       render(
         <AuthContext.Provider value={authCtx}>
           <MemoryRouter>
-            <LoginPage />
+            <StudentLoginPage />
           </MemoryRouter>
         </AuthContext.Provider>
       );
 
-      await user.type(screen.getByLabelText(/^email$/i), 'student@university.edu');
+      await user.type(screen.getByLabelText(/^email address$/i), 'student@university.edu');
       await user.type(screen.getByLabelText(/^password/i), 'Secret123!');
       await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
@@ -162,7 +162,7 @@ describe('Frontend Authentication Components', () => {
         expect(authCtx.signIn).toHaveBeenCalledWith({
           email: 'student@university.edu',
           password: 'Secret123!',
-        });
+        }, 'student');
       });
     });
   });

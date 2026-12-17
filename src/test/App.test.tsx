@@ -73,6 +73,17 @@ describe('TinkerTrack Application Shell', () => {
     vi.clearAllMocks();
   });
 
+  it('introduces the college-wide lab and links to its official page', async () => {
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({ data: { session: null }, error: null });
+    const router = createMemoryRouter(routes, { initialEntries: ['/'] });
+    render(<AppProviders><RouterProvider router={router} /></AppProviders>);
+    expect(await screen.findByRole('heading', { name: 'AICTE IDEA Lab' })).toBeVisible();
+    expect(screen.getByText(/students from every department/i)).toBeVisible();
+    expect(screen.getByRole('link', { name: /explore the AICTE IDEA Lab/i })).toHaveAttribute(
+      'href', 'https://www.moderncoe.edu.in/aicte-idea-lab'
+    );
+  });
+
   it('shows a public 404 with recovery links for an unknown nested URL', async () => {
     vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({ data: { session: null }, error: null });
     const router = createMemoryRouter(routes, { initialEntries: ['/missing/board'] });
@@ -96,7 +107,7 @@ describe('TinkerTrack Application Shell', () => {
     // Wait for auth initialization and application shell to mount
     await waitFor(() => {
       expect(screen.getAllByText('TinkerTrack').length).toBeGreaterThan(0);
-      expect(screen.getByText('Electronics Inventory')).toBeInTheDocument();
+      expect(screen.getByText('AICTE IDEA Lab')).toBeInTheDocument();
     });
 
     // Core navigation items in sidebar (Dashboard also appears as page title in header)
@@ -156,8 +167,8 @@ describe('TinkerTrack Application Shell', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Welcome back')).toBeInTheDocument();
-      expect(screen.getByText('Email')).toBeInTheDocument();
+      expect(screen.getByText('Student Portal')).toBeInTheDocument();
+      expect(screen.getByText('Email address')).toBeInTheDocument();
     });
   });
 });

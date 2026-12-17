@@ -1,6 +1,6 @@
 # TinkerTrack
 
-TinkerTrack is an electronics lab inventory and borrowing app for students, faculty, lab assistants, and administrators. Students find components, request loans, and follow return dates. Staff manage stock and borrowing requests. Administrators manage users and review audit reports.
+TinkerTrack manages inventory and borrowing for the [AICTE IDEA Lab](https://www.moderncoe.edu.in/aicte-idea-lab) at PES’s Modern College of Engineering, Shivajinagar, Pune. It serves students from every department, faculty, lab assistants and administrators. Students find components, request loans, and follow return dates. Staff manage stock and borrowing requests. Administrators manage users and review audit reports.
 
 ## Screenshots
 

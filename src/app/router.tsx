@@ -7,12 +7,10 @@ import { UsersPage } from '@/pages/UsersPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import {
-  LoginPage,
   RegisterPage,
   VerifyEmailPage,
   ForgotPasswordPage,
   ResetPasswordPage,
-  AuthLandingPage,
   StudentLoginPage,
   FacultyLoginPage,
   LabAssistantLoginPage,
@@ -25,11 +23,11 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 export const routes: RouteObject[] = [
   {
     path: '/auth',
-    element: <AuthLandingPage />,
+    element: <Navigate to="/login/student" replace />,
   },
   {
     path: '/login',
-    element: <LoginPage />,
+    element: <Navigate to="/login/student" replace />,
   },
   {
     path: '/login/student',

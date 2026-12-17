@@ -5,12 +5,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  AuthLandingPage,
   StudentLoginPage,
   FacultyLoginPage,
   LabAssistantLoginPage,
   AdminLoginPage,
   StudentRegisterPage,
+  VerifyEmailPage,
   AccessRequestPage,
 } from '@/pages/auth';
 import { AuthContext, type AuthContextType } from '@/features/auth/context';
@@ -87,34 +87,19 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
     vi.clearAllMocks();
   });
 
-  describe('TASK 1: AuthLandingPage', () => {
-    it('renders all four role portals', () => {
-      render(
-        <MemoryRouter>
-          <AuthLandingPage />
-        </MemoryRouter>
-      );
-
-      expect(screen.getByRole('heading', { name: 'Choose your sign-in portal' })).toBeInTheDocument();
-      expect(screen.getByText('Student Portal')).toBeInTheDocument();
-      expect(screen.getByText('Faculty Portal')).toBeInTheDocument();
-      expect(screen.getByText('Lab Assistant Portal')).toBeInTheDocument();
-      expect(screen.getByText('Administrator Portal')).toBeInTheDocument();
-
-      // Check login button navigation links
-      expect(screen.getByRole('link', { name: /student sign in/i })).toHaveAttribute('href', '/login/student');
-      expect(screen.getByRole('link', { name: /faculty sign in/i })).toHaveAttribute('href', '/login/faculty');
-      expect(screen.getByRole('link', { name: /assistant sign in/i })).toHaveAttribute('href', '/login/lab-assistant');
-      expect(screen.getByRole('link', { name: /administrator sign in/i })).toHaveAttribute('href', '/login/admin');
-
-      // Check registration & access request links
-      expect(screen.getByRole('link', { name: /new student\? create an account/i })).toHaveAttribute('href', '/register/student');
-      expect(screen.getByRole('link', { name: /need faculty access\? submit a request/i })).toHaveAttribute('href', '/request-access/faculty');
-      expect(screen.getByRole('link', { name: /assigned as an assistant\? submit a request/i })).toHaveAttribute('href', '/request-access/lab-assistant');
-
-      // Check administrator portal has no public registration
-      expect(screen.getByText(/accounts are created by existing administrators/i)).toBeInTheDocument();
-    });
+  it('provides all four sign-in routes directly on the student form', () => {
+    render(
+      <AuthContext.Provider value={createMockAuthContext()}>
+        <MemoryRouter><StudentLoginPage /></MemoryRouter>
+      </AuthContext.Provider>
+    );
+    for (const [name, path] of Object.entries({
+      Student: 'student', Faculty: 'faculty', 'Lab Assistant': 'lab-assistant', Administrator: 'admin',
+    })) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/login/' + path);
+    }
+    expect(screen.getByRole('link', { name: /register student account/i })).toHaveAttribute('href', '/register/student');
+    expect(screen.queryByRole('link', { name: /view all/i })).not.toBeInTheDocument();
   });
 
   describe('TASK 2: Student Registration (StudentRegisterPage)', () => {
@@ -143,10 +128,34 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       });
     });
 
+    it('sends unconfirmed students to email verification', async () => {
+      const user = userEvent.setup();
+      const authCtx = createMockAuthContext({
+        signUp: vi.fn().mockResolvedValue({ needsEmailConfirmation: true }),
+      });
+      render(
+        <AuthContext.Provider value={authCtx}>
+          <MemoryRouter initialEntries={['/register/student']}>
+            <Routes>
+              <Route path="/register/student" element={<StudentRegisterPage />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
+            </Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+      await user.type(screen.getByLabelText(/full name/i), 'Student Example');
+      await user.type(screen.getByLabelText(/email address/i), 'student@example.org');
+      await user.type(screen.getByLabelText(/^password/i), 'SecurePass123');
+      await user.type(screen.getByLabelText(/^confirm password/i), 'SecurePass123');
+      await user.click(screen.getByRole('button', { name: /create account/i }));
+      expect(await screen.findByText('Check your email')).toBeVisible();
+      expect(screen.getByText('student@example.org')).toBeVisible();
+    });
+
     it('submits valid student registration and displays confirmation', async () => {
       const user = userEvent.setup();
       const authCtx = createMockAuthContext({
-        signUp: vi.fn().mockResolvedValue(undefined),
+        signUp: vi.fn().mockResolvedValue({ needsEmailConfirmation: false }),
       });
 
       render(
@@ -184,21 +193,7 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
   describe('TASK 3 & 4: Access Requests (AccessRequestPage)', () => {
     it('renders faculty access request form and queues submission for admin review', async () => {
       const user = userEvent.setup();
-      vi.mocked(authService.submitAccessRequest).mockResolvedValueOnce({
-        id: 'req-01',
-        full_name: 'Prof. Donald Knuth',
-        email: 'knuth@university.edu',
-        requested_role: 'faculty',
-        department: 'Computer Science',
-        staff_or_employee_id: 'FAC-9001',
-        reason: 'Teaching EE201 introductory hardware laboratory courses.',
-        status: 'pending',
-        reviewed_by: null,
-        reviewed_at: null,
-        admin_notes: null,
-        created_at: '2026-01-01',
-        updated_at: '2026-01-01',
-      });
+      vi.mocked(authService.submitAccessRequest).mockResolvedValueOnce(undefined);
 
       render(
         <MemoryRouter initialEntries={['/request-access/faculty']}>
@@ -232,6 +227,30 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       });
     });
 
+    it('resets the staff form when switching paths and submits the selected staff request', async () => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/request-access/faculty']}>
+          <Routes>
+            <Route path="/request-access/faculty" element={<AccessRequestPage initialRole="faculty" />} />
+            <Route path="/request-access/lab-assistant" element={<AccessRequestPage initialRole="lab_assistant" />} />
+          </Routes>
+        </MemoryRouter>
+      );
+      await user.type(screen.getByLabelText(/full name/i), 'Faculty Member');
+      await user.click(screen.getByRole('link', { name: 'Lab Assistant' }));
+      expect(screen.getByLabelText(/full name/i)).toHaveValue('');
+      await user.type(screen.getByLabelText(/full name/i), 'Lab Staff');
+      await user.type(screen.getByLabelText(/email address/i), 'staff@example.org');
+      await user.type(screen.getByLabelText(/staff .* id/i), 'LAB-100');
+      await user.type(screen.getByLabelText(/department/i), 'ECE');
+      await user.type(screen.getByLabelText(/justification/i), 'Handle returns');
+      await user.click(screen.getByRole('button', { name: /submit request/i }));
+      expect(authService.submitAccessRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ requested_role: 'lab_assistant', full_name: 'Lab Staff' })
+      );
+    });
+
     it('renders lab assistant access request form', () => {
       render(
         <MemoryRouter initialEntries={['/request-access/lab-assistant']}>
@@ -247,6 +266,27 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
   });
 
   describe('TASK 5 & 6: Role Verification & Role Mismatch Rejection', () => {
+    it('clears passwords and updates the active portal when switching roles', async () => {
+      const user = userEvent.setup();
+      render(
+        <AuthContext.Provider value={createMockAuthContext()}>
+          <MemoryRouter initialEntries={['/login/student']}>
+            <Routes>
+              <Route path="/login/student" element={<StudentLoginPage />} />
+              <Route path="/login/faculty" element={<FacultyLoginPage />} />
+            </Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+      expect(screen.getByRole('link', { name: 'Student' })).toHaveAttribute('aria-current', 'page');
+      await user.type(screen.getByLabelText('Password'), 'Temporary123');
+      await user.click(screen.getByRole('link', { name: 'Faculty' }));
+      expect(screen.getByRole('link', { name: 'Faculty' })).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByLabelText('Password')).toHaveValue('');
+      expect(screen.getByRole('link', { name: /forgot password/i })).toHaveAttribute('href', '/forgot-password');
+      expect(screen.getByRole('link', { name: /submit access request/i })).toHaveAttribute('href', '/request-access/faculty');
+    });
+
     it('renders Administrator login without public registration link', () => {
       const authCtx = createMockAuthContext();
 
@@ -261,7 +301,8 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       expect(screen.getByText('Administrator Portal')).toBeInTheDocument();
       expect(screen.getByText('Administrator')).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /register/i })).not.toBeInTheDocument();
-      expect(screen.getByText(/administrator accounts are created by existing administrators/i)).toBeInTheDocument();
+      expect(screen.queryByText(/administrator accounts are created/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /view all/i })).not.toBeInTheDocument();
     });
 
     it('renders Faculty login with role badge and access request action', () => {

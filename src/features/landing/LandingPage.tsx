@@ -26,7 +26,7 @@ export default function LandingPage() {
       <header className="header">
         <div className="shell nav">
           <a className="brand" href="#top"><img src="/favicon.svg" alt="" width="37" height="37" />TinkerTrack</a>
-          <nav aria-label="Main navigation"><a href="#platform">Platform</a><a href="#workflow">How it works</a><a href="#department">The lab</a></nav>
+          <nav aria-label="Main navigation"><a href="#platform">Platform</a><a href="#workflow">How it works</a><a href="#idea-lab">The lab</a></nav>
           <div className="nav-actions">
             <ThemeToggle className="icon-button" />
             <Link className="button quiet" to="/login">Log in <span aria-hidden="true">↗</span></Link>
@@ -37,10 +37,10 @@ export default function LandingPage() {
         <div className="hero-band">
         <section className="hero shell" aria-labelledby="title">
           <div className="hero-copy">
-            <p className="eyebrow"><span></span> Electronics and Computer Engineering Lab</p>
+            <p className="eyebrow"><span></span> AICTE IDEA Lab</p>
             <h1 id="title">Tinker<span>Track</span></h1>
             <p className="tagline">The parts you need.<br />Ready for your next build.</p>
-            <p className="lede">Find electronic components, follow your requests, and keep track of what you borrow from the lab.</p>
+            <p className="lede">Students from every department can find components, request a loan and track return dates in one place.</p>
             <div className="actions">
               <Link className="button primary" to="/register/student">Create student account <span aria-hidden="true">↗</span></Link>
               <a className="button quiet" href="#workflow">See how it works <span aria-hidden="true">↓</span></a>
@@ -93,11 +93,11 @@ export default function LandingPage() {
             </ol>
           </div>
         </section>
-        <section id="department" className="department shell">
-          <div className="department-card">
-            <div><p className="eyebrow">About the lab</p><h2>Electronics and Computer Engineering</h2>
-            <p>TinkerTrack serves the department’s lab at PES’s Modern College of Engineering, Shivajinagar, Pune.</p>
-            <a className="button quiet" href="https://moderncoe.edu.in/eac-faculty-new">Department website <span aria-hidden="true">↗</span></a></div>
+        <section id="idea-lab" className="idea-lab shell">
+          <div className="idea-lab-card">
+            <div><p className="eyebrow">About the lab</p><h2>AICTE IDEA Lab</h2>
+            <p>At PES’s Modern College of Engineering, students from all departments can work together in the AICTE IDEA Lab. With tools, prototyping facilities and guidance from mentors, students can build and test their ideas.</p>
+            <a className="button quiet" href="https://www.moderncoe.edu.in/aicte-idea-lab">Explore the AICTE IDEA Lab <span aria-hidden="true">↗</span></a></div>
             <img className="lab-photo" src="/images/auth/lab-2.webp" alt="Students working at computers in a campus lab" width="1280" height="486" loading="lazy" />
           </div>
         </section>
@@ -109,7 +109,7 @@ export default function LandingPage() {
               <a className="brand" href="#top"><img src="/favicon.svg" alt="" width="33" height="33" />TinkerTrack</a>
               <p>Lab inventory and component borrowing</p>
             </div>
-            <div><p className="footer-title">Built for</p><p>Department of Electronics and Computer Engineering<br />PES’s Modern College of Engineering<br />Shivajinagar, Pune</p></div>
+            <div><p className="footer-title">Built for</p><p>AICTE IDEA Lab<br />PES’s Modern College of Engineering<br />Shivajinagar, Pune</p></div>
             <nav aria-label="Footer navigation"><a href="#workflow">How it works</a><Link to="/login">Log in</Link><Link to="/register/student">Student signup</Link></nav>
           </div>
           <div className="footer-end"><strong>Developed by Team R2Duo</strong><a href="#top">Back to top <span aria-hidden="true">↑</span></a></div>

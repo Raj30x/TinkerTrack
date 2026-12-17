@@ -14,15 +14,8 @@ const SLIDES = [
   '/images/auth/lab-4.webp',
 ];
 
-interface AuthShellProps {
-  children: React.ReactNode;
-}
-
-export const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
+export function AuthBackdrop() {
   const [active, setActive] = useState(0);
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === 'dark';
-
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = window.setInterval(() => {
@@ -32,12 +25,6 @@ export const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
   }, []);
 
   return (
-    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#f0f3f8] px-4 py-10 dark:bg-[#0b1220]">
-      {/* Theme toggle — top-right, always reachable on auth screens */}
-      <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
-        <ThemeToggle variant="auth" />
-      </div>
-      {/* Slideshow backdrop — visible blurred lab images */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         {SLIDES.map((src, i) => (
           <img
@@ -62,7 +49,24 @@ export const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
           backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E")`,
         }} />
       </div>
+  );
+}
 
+interface AuthShellProps {
+  children: React.ReactNode;
+}
+
+export const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
+
+  return (
+    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#f0f3f8] px-4 py-10 dark:bg-[#0b1220]">
+      {/* Theme toggle — top-right, always reachable on auth screens */}
+      <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
+        <ThemeToggle variant="auth" />
+      </div>
+      <AuthBackdrop />
       {/* Centered content — card container */}
       <div className="relative z-10 w-full max-w-[440px]">
         {children}
@@ -74,7 +78,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ children }) => {
               : { textShadow: '0 1px 0 rgba(255,255,255,0.95), 0 2px 12px rgba(255,255,255,0.9), 0 0 30px rgba(255,255,255,0.6)' }
           }
         >
-          PES Modern College of Engineering, Shivajinagar, Pune-411005
+          AICTE IDEA Lab · PES’s Modern College of Engineering, Shivajinagar, Pune
         </p>
       </div>
 

@@ -82,7 +82,7 @@ function boardSurface(reverse) {
   ctx.font = 'bold 31px sans-serif';
   ctx.fillText(reverse ? 'TEAM R2DUO' : 'TINKERTRACK',gx(0),gy(-1.91));
   ctx.font = '15px monospace';
-  ctx.fillText(reverse ? 'ELECTRONICS & COMPUTER ENGINEERING' : 'ECE LAB / DEVELOPMENT BOARD',gx(0),gy(-2.09));
+  ctx.fillText(reverse ? 'PES MCOE / AICTE IDEA LAB' : 'AICTE IDEA LAB / DEVELOPMENT BOARD',gx(0),gy(-2.09));
   ctx.font = '12px monospace';
   ctx.textAlign = 'left';
   for (const [label,x,y] of [['USB',.58,2.26],['RESET',.77,1.5],['U1',-.68,.8],['Y1',-.77,-.87],['PWR',.76,-1.42]]) {
