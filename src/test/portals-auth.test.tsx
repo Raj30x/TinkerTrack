@@ -39,7 +39,6 @@ vi.mock('@/services/auth', async () => {
       signOut: vi.fn(),
       submitAccessRequest: vi.fn(),
       fetchProfile: vi.fn(),
-      ensureProfile: vi.fn(),
     },
   };
 });

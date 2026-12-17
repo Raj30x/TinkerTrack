@@ -73,6 +73,19 @@ describe('TinkerTrack Application Shell', () => {
     vi.clearAllMocks();
   });
 
+  it('clears a deleted user session without trying to recreate the profile', async () => {
+    const lookup = supabase.from('profiles').select('*').eq('id', 'usr-admin-test');
+    vi.mocked(supabase.from).mockClear();
+    vi.mocked(lookup.maybeSingle).mockResolvedValueOnce({
+      success: true, data: null, error: null, count: null, status: 200, statusText: 'OK',
+    });
+    const router = createMemoryRouter(routes, { initialEntries: ['/inventory'] });
+    render(<AppProviders><RouterProvider router={router} /></AppProviders>);
+    await waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' }));
+    expect(await screen.findByText('Student Portal')).toBeVisible();
+    expect(supabase.from).toHaveBeenCalledTimes(1);
+  });
+
   it('introduces the college-wide lab and links to its official page', async () => {
     vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({ data: { session: null }, error: null });
     const router = createMemoryRouter(routes, { initialEntries: ['/'] });

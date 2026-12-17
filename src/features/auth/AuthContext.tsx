@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { authService } from '@/services/auth';
@@ -13,6 +13,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loadedProfile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
+  const profileRequest = useRef<symbol | null>(null);
   const profile = session?.user.id === loadedProfile?.id ? loadedProfile : null;
 
   // Sync profile data to UserProfile format
@@ -33,28 +34,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [session, profile]);
 
   const role: UserRole = user?.role || 'student';
-  const isAuthenticated = Boolean(session?.user);
+  const isAuthenticated = Boolean(session?.user && profile);
 
   const isAdmin = role === 'admin';
   const isLabAssistant = role === 'lab_assistant';
   const isStaff = role === 'admin' || role === 'lab_assistant' || role === 'faculty';
   const isStudent = role === 'student';
 
-  const loadUserProfile = useCallback(async (userId: string, userMeta?: Record<string, unknown>, email?: string) => {
+  const loadUserProfile = useCallback(async (userId: string) => {
+    const request = Symbol();
+    profileRequest.current = request;
     try {
-      let dbProfile = await authService.fetchProfile(userId);
-      if (!dbProfile && userMeta) {
-        dbProfile = await authService.ensureProfile({ id: userId, email, user_metadata: userMeta });
+      const dbProfile = await authService.fetchProfile(userId);
+      if (request !== profileRequest.current) return;
+      if (!dbProfile) {
+        // A deleted account can still have a local session. Never recreate it.
+        const { data } = await supabase.auth.getSession();
+        if (request !== profileRequest.current || data.session?.user.id !== userId) return;
+        queryClient.clear();
+        setSession(null);
+        setProfile(null);
+        await supabase.auth.signOut({ scope: 'local' });
+        return;
       }
       setProfile(dbProfile);
     } catch (err) {
-      console.error('Failed to load user profile from database:', err);
+      if (request === profileRequest.current) {
+        console.error('Failed to load user profile from database:', err);
+      }
     }
   }, []);
 
   const refreshProfile = useCallback(async () => {
     if (session?.user?.id) {
-      await loadUserProfile(session.user.id, session.user.user_metadata, session.user.email);
+      await loadUserProfile(session.user.id);
     }
   }, [session, loadUserProfile]);
 
@@ -75,11 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (initialSession?.user && mounted) {
           setSession(initialSession);
-          await loadUserProfile(
-            initialSession.user.id,
-            initialSession.user.user_metadata,
-            initialSession.user.email
-          );
+          await loadUserProfile(initialSession.user.id);
         }
       } catch (err) {
         console.error('Authentication initialization failed:', err);
@@ -97,6 +106,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         (event, newSession) => {
           if (!mounted) return;
 
+          const version = Symbol();
+          profileRequest.current = version;
           if (event === 'SIGNED_OUT') {
             queryClient.clear();
             setSession(null);
@@ -109,8 +120,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setSession(newSession);
             // Profile queries need the auth lock released by this callback.
             setTimeout(() => {
-              if (!mounted) return;
-              void loadUserProfile(newSession.user.id, newSession.user.user_metadata, newSession.user.email)
+              if (!mounted || version !== profileRequest.current) return;
+              void loadUserProfile(newSession.user.id)
                 .finally(() => { if (mounted) setIsLoading(false); });
             }, 0);
             return;
@@ -123,6 +134,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
 
       return () => {
+        profileRequest.current = null;
         mounted = false;
         subscription.unsubscribe();
       };
@@ -147,7 +159,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { user: authedUser, session: newSession } = await authService.signIn(values);
         if (newSession && authedUser) {
           setSession(newSession);
-          await loadUserProfile(authedUser.id, authedUser.user_metadata, authedUser.email);
+          await loadUserProfile(authedUser.id);
         }
       }
       toast.success('Signed in', {
@@ -171,7 +183,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const needsEmailConfirmation = !newSession;
       if (newSession && registeredUser) {
         setSession(newSession);
-        await loadUserProfile(registeredUser.id, registeredUser.user_metadata, registeredUser.email);
+        await loadUserProfile(registeredUser.id);
       }
       if (needsEmailConfirmation) {
         toast.success('Check your email', {

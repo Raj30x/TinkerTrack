@@ -59,14 +59,17 @@ export const authService = {
       throw new Error('Authentication succeeded but user identity is missing.');
     }
 
-    // Fetch authoritative database profile
-    let profile = await this.fetchProfile(data.user.id);
-    if (!profile) {
-      profile = await this.ensureProfile(data.user);
+    // Only the auth.users trigger provisions profiles. A cached JWT is not
+    // proof that its parent Auth row still exists.
+    let profile: Profile | null;
+    try {
+      profile = await this.fetchProfile(data.user.id);
+    } catch (error) {
+      await supabase.auth.signOut({ scope: 'local' });
+      throw error;
     }
-
     if (!profile) {
-      await this.signOut();
+      await supabase.auth.signOut({ scope: 'local' });
       throw new Error('User profile not found. Contact the laboratory administrator.');
     }
 
@@ -184,45 +187,7 @@ export const authService = {
       .maybeSingle();
 
     if (error) {
-      console.warn(`Profile fetch for ${userId} returned error:`, error.message);
-      return null;
-    }
-
-    return data as Profile | null;
-  },
-
-  /**
-   * Ensure user profile exists upon registration or sign-in fallback.
-   */
-  async ensureProfile(user: { id: string; email?: string; user_metadata?: Record<string, unknown> }): Promise<Profile | null> {
-    if (!isSupabaseConfigured || !user.id) return null;
-
-    // Check if profile exists first
-    const existing = await this.fetchProfile(user.id);
-    if (existing) return existing;
-
-    // Fallback self-insert (strictly receives student role via RLS WITH CHECK and database trigger)
-    const email = user.email || '';
-    const fullName = (user.user_metadata?.full_name as string) || (user.user_metadata?.name as string) || email.split('@')[0] || 'Lab Member';
-    const studentId = (user.user_metadata?.student_id as string) || null;
-    const department = (user.user_metadata?.department as string) || null;
-
-    const { data, error } = await supabase
-      .from('profiles')
-      .insert({
-        id: user.id,
-        email,
-        full_name: fullName,
-        student_or_staff_id: studentId,
-        department,
-        role: 'student',
-      })
-      .select()
-      .maybeSingle();
-
-    if (error) {
-      console.warn('Fallback profile creation failed:', error.message);
-      return null;
+      throw new Error('Could not load your profile. Check your connection and try again.');
     }
 
     return data as Profile | null;
