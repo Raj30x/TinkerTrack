@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 
 export const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -50,10 +50,10 @@ export const resetPasswordSchema = z
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
 
 export const profileUpdateSchema = z.object({
-  full_name: z.string().min(2, 'Full name is required').max(100),
-  student_or_staff_id: z.string().max(30).optional().nullable(),
-  department: z.string().max(100).optional().nullable(),
-  phone: z.string().max(20).optional().nullable(),
+  full_name: z.string().trim().min(2, 'Full name is required').max(100),
+  student_or_staff_id: z.string().trim().max(30).optional().nullable(),
+  department: z.string().trim().max(100).optional().nullable(),
+  phone: z.string().trim().max(20).optional().nullable(),
 });
 
 export type ProfileUpdateFormValues = z.infer<typeof profileUpdateSchema>;

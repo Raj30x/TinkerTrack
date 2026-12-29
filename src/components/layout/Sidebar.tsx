@@ -8,6 +8,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { EditProfileDialog } from '@/features/auth/EditProfileDialog';
 import { useAuth } from '@/hooks/useAuth';
 
 const links = [
@@ -25,7 +26,7 @@ export function Sidebar({
   isOpen?: boolean;
   onClose?: () => void;
 }) {
-  const { isAdmin, isStaff } = useAuth();
+  const { isAdmin, isStaff, isAuthenticated, user } = useAuth();
   const content = (
     <>
       <div className="mb-10 flex items-center gap-3 px-2">
@@ -61,6 +62,7 @@ export function Sidebar({
               {link.label}
             </NavLink>
           ))}
+        {isAuthenticated && user && <EditProfileDialog key={user.id} user={user} />}
       </nav>
     </>
   );
