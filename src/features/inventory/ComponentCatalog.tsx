@@ -1,3 +1,4 @@
+import { ImportComponentsDialog } from './ImportComponentsDialog';
 import { ReorderList } from './ReorderList';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -247,6 +248,7 @@ export const ComponentCatalog: React.FC = () => {
             {isLoading ? 'Updating…' : 'Refresh'}
           </Button>
 
+          {canManage && <ImportComponentsDialog onImported={handleRefresh} />}
           {canManage && (
             <Button onClick={handleOpenCreate} className="min-h-11 gap-2 rounded-lg text-sm px-3 font-semibold">
               <Plus className="h-3.5 w-3.5" aria-hidden />
