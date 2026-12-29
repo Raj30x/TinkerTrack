@@ -113,10 +113,11 @@ export const ComponentCatalog: React.FC = () => {
     setQueryError(null);
     try {
       const params: InventoryFilterParams = {
+        activeOnly: isStudent || undefined,
         search: search.trim() || undefined,
         categoryId: selectedCategory !== 'all' ? selectedCategory : undefined,
         availability:
-          selectedAvailability !== 'all'
+          selectedAvailability !== 'all' && (!isStudent || selectedAvailability !== 'inactive')
             ? (selectedAvailability as InventoryFilterParams['availability'])
             : undefined,
         lowStockOnly,
@@ -137,7 +138,7 @@ export const ComponentCatalog: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [search, selectedCategory, selectedAvailability, lowStockOnly, currentPage, pageSize, sortBy, sortOrder]);
+  }, [search, selectedCategory, selectedAvailability, lowStockOnly, currentPage, pageSize, sortBy, sortOrder, isStudent]);
 
   useEffect(() => {
     loadMetadata();
@@ -266,7 +267,7 @@ export const ComponentCatalog: React.FC = () => {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Component Types</p>
-                <p className="mt-2 font-mono text-[28px] font-bold leading-none tracking-tight text-foreground">{metrics.totalComponents}</p>
+                <p className="mt-2 font-mono text-[28px] font-bold leading-none tracking-tight text-foreground">{isStudent ? metrics.activeComponents : metrics.totalComponents}</p>
                 <p className="mt-1.5 text-xs text-muted-foreground">{metrics.activeComponents} active</p>
               </div>
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground ring-4 ring-muted/30">
@@ -367,7 +368,7 @@ export const ComponentCatalog: React.FC = () => {
         <div>
           <p className="mb-2 text-sm font-medium text-foreground">Stock level</p>
           <div role="group" aria-label="Filter by stock level" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            {AVAILABILITY_CHIPS.map((chip) => {
+            {AVAILABILITY_CHIPS.filter((chip) => !isStudent || chip.value !== 'inactive').map((chip) => {
               const active = selectedAvailability === chip.value;
               return (
                 <button

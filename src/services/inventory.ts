@@ -99,6 +99,10 @@ export const inventoryService = {
       query = query.eq('category_id', params.categoryId);
     }
 
+    if (params.activeOnly) {
+      query = query.eq('is_active', true);
+    }
+
     // Availability filter
     if (params.availability === 'inactive') {
       query = query.eq('is_active', false);

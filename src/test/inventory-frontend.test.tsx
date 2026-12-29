@@ -220,6 +220,26 @@ describe('Phase 4 Inventory Frontend Components', () => {
       expect(screen.getByText('Low Stock')).toBeInTheDocument();
     });
 
+    it.each(['student', 'admin', 'lab_assistant'] as const)(
+      'requests the appropriate inventory visibility for %s',
+      async (role) => {
+        render(
+          <AuthContext.Provider value={createMockAuthContext(role)}>
+            <ComponentCatalog />
+          </AuthContext.Provider>
+        );
+
+        await waitFor(() => {
+          expect(inventoryService.fetchComponents).toHaveBeenCalledWith(
+            expect.objectContaining({ activeOnly: role === 'student' || undefined }),
+          );
+        });
+        const inactiveFilter = screen.queryByText('Inactive', { selector: 'button' });
+        if (role === 'student') expect(inactiveFilter).not.toBeInTheDocument();
+        else expect(inactiveFilter).toBeInTheDocument();
+      },
+    );
+
     it('hides inventory modification controls from students', async () => {
       render(
         <AuthContext.Provider value={createMockAuthContext('student')}>
