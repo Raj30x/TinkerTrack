@@ -73,7 +73,7 @@ export const authService = {
       throw new Error('User profile not found. Contact the laboratory administrator.');
     }
 
-    if (targetRole && profile.role !== targetRole) {
+    if (targetRole && profile.role !== targetRole && !(targetRole === 'faculty' && profile.role === 'member')) {
       // Immediate termination of session on role mismatch
       await this.signOut();
       const formatRole = (r: UserRole) => {
@@ -82,6 +82,7 @@ export const authService = {
           case 'lab_assistant': return 'Lab Assistant';
           case 'faculty': return 'Faculty';
           case 'student': return 'Student';
+          case 'member': return 'Faculty';
         }
       };
       throw new Error(
@@ -298,6 +299,25 @@ export const authService = {
    * Submit access request for Faculty or Lab Assistant roles.
    * Queued as 'pending' for administrator review.
    */
+  async registerFaculty(values: AccessRequestFormValues, password: string) {
+    if (!isSupabaseConfigured) throw new Error('Supabase client is not configured.');
+    const { data, error } = await supabase.auth.signUp({
+      email: values.email,
+      password,
+      options: {
+        data: {
+          registration_kind: 'faculty_application',
+          full_name: values.full_name,
+          department: values.department,
+          student_id: values.staff_or_employee_id,
+          faculty_reason: values.reason,
+        },
+      },
+    });
+    if (error) throw error;
+    return { needsEmailConfirmation: !data.session };
+  },
+
   async submitAccessRequest(values: AccessRequestFormValues) {
     if (!isSupabaseConfigured) {
       throw new Error('Supabase client is not configured.');

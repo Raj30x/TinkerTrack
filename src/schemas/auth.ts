@@ -64,12 +64,25 @@ export type StudentRegisterFormValues = RegisterFormValues;
 export const accessRequestSchema = z.object({
   full_name: z.string().trim().min(2, 'Full name is required').max(100),
   email: z.string().trim().email('Enter a valid email address'),
+  password: z.string().optional(),
+  confirmPassword: z.string().optional(),
   requested_role: z.enum(['faculty', 'lab_assistant'], {
     error: 'Please select an authorized role',
   }),
   department: z.string().trim().min(2, 'Department is required').max(100),
   staff_or_employee_id: z.string().trim().min(2, 'Faculty/Staff ID is required').max(50),
   reason: z.string().trim().min(10, 'Please provide at least 10 characters justifying your laboratory access request').max(500),
+});
+
+export const staffRegistrationSchema = accessRequestSchema.superRefine((values, ctx) => {
+  if (values.requested_role !== 'faculty') return;
+  const password = registerSchema.shape.password.safeParse(values.password ?? '');
+  if (!password.success) {
+    ctx.addIssue({ code: 'custom', path: ['password'], message: password.error.issues[0]?.message ?? 'Enter a password.' });
+  }
+  if (values.password !== values.confirmPassword) {
+    ctx.addIssue({ code: 'custom', path: ['confirmPassword'], message: 'Passwords do not match' });
+  }
 });
 
 export type AccessRequestFormValues = z.infer<typeof accessRequestSchema>;

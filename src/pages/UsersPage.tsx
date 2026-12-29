@@ -36,6 +36,7 @@ const ROLE_LABEL: Record<string, string> = {
   student: 'Student',
   lab_assistant: 'Lab assistant',
   faculty: 'Faculty',
+  member: 'Member',
   admin: 'Administrator',
 };
 const roleLabel = (r: string) => ROLE_LABEL[r] ?? r.replace('_', ' ');
@@ -216,6 +217,7 @@ export const UsersPage: React.FC = () => {
       all: profiles.length,
       student: profiles.filter((p) => p.role === 'student').length,
       lab_assistant: profiles.filter((p) => p.role === 'lab_assistant').length,
+      member: profiles.filter((p) => p.role === 'member').length,
       faculty: profiles.filter((p) => p.role === 'faculty').length,
       admin: profiles.filter((p) => p.role === 'admin').length,
     }),
@@ -257,6 +259,7 @@ export const UsersPage: React.FC = () => {
             onChange={(e) => handleRoleChange(p.id, e.target.value as UserRole)}
             className={`h-11 w-full cursor-pointer rounded-lg border border-border bg-background px-3 text-base text-foreground disabled:opacity-50 md:h-9 md:w-auto md:text-sm ${focusRing}`}
           >
+            {p.role === 'member' && <option value="member">Member</option>}
             <option value="student">Student</option>
             <option value="lab_assistant">Lab assistant</option>
             <option value="faculty">Faculty</option>
@@ -279,6 +282,7 @@ export const UsersPage: React.FC = () => {
     { key: 'all', label: 'Everyone', icon: Users },
     { key: 'student', label: 'Students', icon: GraduationCap },
     { key: 'lab_assistant', label: 'Lab assistants', icon: Wrench },
+    { key: 'member', label: 'Members', icon: Users },
     { key: 'faculty', label: 'Faculty', icon: BadgeCheck },
     { key: 'admin', label: 'Admins', icon: Shield },
   ];

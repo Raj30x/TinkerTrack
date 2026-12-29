@@ -8,7 +8,7 @@ interface Portal {
   prompt?: string;
 }
 
-export const portals: Record<UserRole, Portal> = {
+export const portals: Record<Exclude<UserRole, 'member'>, Portal> = {
   student: {
     name: 'Student', login: '/login/student',
     description: 'Sign in to request components, track approvals and check return dates.',
@@ -16,7 +16,7 @@ export const portals: Record<UserRole, Portal> = {
   },
   faculty: {
     name: 'Faculty', login: '/login/faculty',
-    description: 'Sign in to review student requests and approve component loans.',
+    description: 'Sign in to check your access request or use the faculty workspace.',
     access: '/request-access/faculty', prompt: 'Need faculty access?',
   },
   lab_assistant: {

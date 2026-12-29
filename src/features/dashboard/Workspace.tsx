@@ -39,6 +39,7 @@ import './workspace.css';
 const roles = {
   admin: 'Administrator',
   faculty: 'Faculty',
+  member: 'Member',
   lab_assistant: 'Lab assistant',
   student: 'Student',
 };

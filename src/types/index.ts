@@ -15,7 +15,7 @@ export interface Profile {
   email: string;
   full_name: string;
   student_or_staff_id: string | null;
-  role: 'admin' | 'lab_assistant' | 'faculty' | 'student';
+  role: 'admin' | 'lab_assistant' | 'faculty' | 'student' | 'member';
   department: string | null;
   phone: string | null;
   created_at: string;
@@ -26,7 +26,7 @@ export interface UserProfile {
   id: string;
   email: string;
   full_name: string;
-  role: 'admin' | 'lab_assistant' | 'faculty' | 'student';
+  role: 'admin' | 'lab_assistant' | 'faculty' | 'student' | 'member';
   department: string | null;
   student_id: string | null;
   phone: string | null;

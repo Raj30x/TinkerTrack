@@ -6,7 +6,7 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
-export type UserRole = 'admin' | 'lab_assistant' | 'faculty' | 'student';
+export type UserRole = 'admin' | 'lab_assistant' | 'faculty' | 'student' | 'member';
 
 export type ReorderStatus = 'to_order' | 'ordered' | 'received';
 

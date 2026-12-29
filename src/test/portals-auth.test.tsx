@@ -1,3 +1,4 @@
+import { RootLayout } from '@/components/layout/RootLayout';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -38,6 +39,7 @@ vi.mock('@/services/auth', async () => {
       signUp: vi.fn(),
       signOut: vi.fn(),
       submitAccessRequest: vi.fn(),
+      registerFaculty: vi.fn(),
       fetchProfile: vi.fn(),
     },
   };
@@ -192,7 +194,7 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
   describe('TASK 3 & 4: Access Requests (AccessRequestPage)', () => {
     it('renders faculty access request form and queues submission for admin review', async () => {
       const user = userEvent.setup();
-      vi.mocked(authService.submitAccessRequest).mockResolvedValueOnce(undefined);
+      vi.mocked(authService.registerFaculty).mockResolvedValueOnce({ needsEmailConfirmation: true });
 
       render(
         <MemoryRouter initialEntries={['/request-access/faculty']}>
@@ -202,7 +204,7 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
         </MemoryRouter>
       );
 
-      expect(screen.getByText('Request Faculty Access')).toBeInTheDocument();
+      expect(screen.getByText('Register Faculty Account')).toBeInTheDocument();
       expect(screen.getByText('Faculty')).toBeInTheDocument();
 
       await user.type(screen.getByLabelText(/full name/i), 'Prof. Donald Knuth');
@@ -211,19 +213,45 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       await user.type(screen.getByLabelText(/department/i), 'Computer Science');
       await user.type(screen.getByLabelText(/justification/i), 'Teaching EE201 introductory hardware laboratory courses.');
 
-      await user.click(screen.getByRole('button', { name: /submit request/i }));
+      await user.type(screen.getByLabelText('Password', { exact: true }), 'Faculty1234');
+      await user.type(screen.getByLabelText('Confirm password', { exact: true }), 'Faculty1234');
+      await user.click(screen.getByRole('button', { name: /register and request access/i }));
 
       await waitFor(() => {
-        expect(authService.submitAccessRequest).toHaveBeenCalledWith(
+        expect(authService.registerFaculty).toHaveBeenCalledWith(
           expect.objectContaining({
             full_name: 'Prof. Donald Knuth',
             email: 'knuth@university.edu',
             requested_role: 'faculty',
-          })
+          }), 'Faculty1234'
         );
         expect(screen.getByText('Access Request Queued')).toBeInTheDocument();
         expect(screen.getByText(/pending administrator review/i)).toBeInTheDocument();
       });
+    });
+
+    it('keeps applicants out of the workspace until the profile becomes faculty', () => {
+      const refreshProfile = vi.fn().mockResolvedValue(undefined);
+      const view = (role: UserRole) => (
+        <AuthContext.Provider value={createMockAuthContext({
+          role, refreshProfile, isAuthenticated: true, isStaff: role === 'faculty', isStudent: false,
+        })}>
+          <MemoryRouter initialEntries={['/borrowing']}>
+            <Routes>
+              <Route element={<RootLayout />}>
+                <Route path="/borrowing" element={<h1>Borrowing workspace</h1>} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      );
+      const { rerender } = render(view('member'));
+      expect(screen.getByRole('heading', { name: 'Faculty access review' })).toBeVisible();
+      expect(screen.queryByRole('heading', { name: 'Borrowing workspace' })).not.toBeInTheDocument();
+
+      rerender(view('faculty'));
+      expect(screen.getByRole('heading', { name: 'Borrowing workspace' })).toBeVisible();
+      expect(screen.queryByRole('heading', { name: 'Faculty access review' })).not.toBeInTheDocument();
     });
 
     it('resets the staff form when switching paths and submits the selected staff request', async () => {
@@ -283,7 +311,7 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
       expect(screen.getByRole('link', { name: 'Faculty' })).toHaveAttribute('aria-current', 'page');
       expect(screen.getByLabelText('Password')).toHaveValue('');
       expect(screen.getByRole('link', { name: /forgot password/i })).toHaveAttribute('href', '/forgot-password');
-      expect(screen.getByRole('link', { name: /submit access request/i })).toHaveAttribute('href', '/request-access/faculty');
+      expect(screen.getByRole('link', { name: /register faculty account/i })).toHaveAttribute('href', '/request-access/faculty');
     });
 
     it('renders Administrator login without public registration link', () => {
@@ -317,7 +345,7 @@ describe('TinkerTrack Separate Role-Based Authentication Portals', () => {
 
       expect(screen.getByText('Faculty Portal')).toBeInTheDocument();
       expect(screen.getByText('Faculty')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /submit access request/i })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: /register faculty account/i })).toHaveAttribute(
         'href',
         '/request-access/faculty'
       );

@@ -9,7 +9,7 @@ import { portals, signInLinks } from './portals';
 
 const linkStyle = 'font-semibold text-indigo-700 hover:underline dark:text-indigo-300';
 
-export function RoleLoginForm({ targetRole }: { targetRole: UserRole }) {
+export function RoleLoginForm({ targetRole }: { targetRole: Exclude<UserRole, 'member'> }) {
   const { signIn, isAuthenticated, role } = useAuth();
   const navigate = useNavigate();
   const portal = portals[targetRole];
@@ -18,7 +18,7 @@ export function RoleLoginForm({ targetRole }: { targetRole: UserRole }) {
     defaultValues: { email: '', password: '' },
   });
 
-  if (isAuthenticated && role === targetRole) return <Navigate to="/" replace />;
+  if (isAuthenticated && (role === targetRole || (targetRole === 'faculty' && role === 'member'))) return <Navigate to="/" replace />;
 
   async function onSubmit(values: LoginFormValues) {
     try {
@@ -55,7 +55,7 @@ export function RoleLoginForm({ targetRole }: { targetRole: UserRole }) {
         <p className="mt-6 border-t pt-5 text-center text-sm text-muted-foreground">
           {portal.prompt}{' '}
           <Link className={linkStyle} to={portal.access}>
-            {targetRole === 'student' ? 'Register student account' : 'Submit access request'}
+            {targetRole === 'student' ? 'Register student account' : targetRole === 'faculty' ? 'Register faculty account' : 'Submit access request'}
           </Link>
         </p>
       )}
