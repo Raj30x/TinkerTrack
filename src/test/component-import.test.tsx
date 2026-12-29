@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import ExcelJS from 'exceljs';
 import { describe, expect, it, vi } from 'vitest';
 import { ImportComponentsDialog } from '@/features/inventory/ImportComponentsDialog';
-import { createComponentTemplate, readComponentWorkbook } from '@/features/inventory/componentWorkbook';
+import { createComponentCsvTemplate, createComponentTemplate, readComponentCsv, readComponentWorkbook } from '@/features/inventory/componentWorkbook';
 
 const { createComponent, recordStockReceipt } = vi.hoisted(() => ({
   createComponent: vi.fn(),
@@ -15,6 +15,21 @@ describe('Excel component import', () => {
   it('generates an Excel template that the importer can read', async () => {
     const rows = await readComponentWorkbook(await createComponentTemplate());
     expect(rows).toMatchObject([{ number: 2, values: { sku: 'EXAMPLE-RES-220', initial_quantity: 0 } }]);
+  });
+
+  it('reads the CSV template and handles quoted fields, leading zeros, and invalid rows', async () => {
+    expect(await readComponentCsv(createComponentCsvTemplate())).toMatchObject([
+      { number: 2, values: { sku: 'EXAMPLE-RES-220', initial_quantity: 0 } },
+    ]);
+    const rows = await readComponentCsv(
+      '\uFEFFsku,name,description,initial_quantity\r\n0012,"Resistor, 220 ohm","Line one\r\nLine two",3\r\n0012,Duplicate,,0\r\nNEG-1,Invalid,,-1\r\n',
+    );
+    expect(rows).toMatchObject([
+      { number: 2, values: { sku: '0012', name: 'Resistor, 220 ohm', description: 'Line one\r\nLine two', initial_quantity: 3 } },
+      { number: 3, error: 'Duplicate SKU in this CSV file.' },
+      { number: 4, error: 'Initial quantity cannot be negative' },
+    ]);
+    await expect(readComponentCsv('sku,name\nTEST-1,"Unclosed')).rejects.toThrow('Invalid CSV');
   });
 
   it('previews workbook errors, creates valid components, and records starting stock', async () => {
@@ -37,8 +52,8 @@ describe('Excel component import', () => {
 
     render(<ImportComponentsDialog onImported={onImported} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Import Excel' }));
-    fireEvent.change(screen.getByLabelText('Excel workbook'), { target: { files: [file] } });
+    await user.click(screen.getByRole('button', { name: 'Import Excel or CSV' }));
+    fireEvent.change(screen.getByLabelText('Component import file'), { target: { files: [file] } });
 
     expect(await screen.findByText('Duplicate SKU in this workbook.')).toBeVisible();
     expect(screen.getByText(/Component name is required/)).toBeVisible();
