@@ -47,6 +47,7 @@ export function calculateComponentStockStatus(
 }
 
 export interface InventoryFilterParams {
+  activeOnly?: boolean;
   search?: string;
   categoryId?: string;
   availability?: 'all' | 'in_stock' | 'low_stock' | 'out_of_stock' | 'inactive';
